@@ -14,7 +14,8 @@ Pregunta de la versión 1: ¿cuánto habría ganado una batería en España en u
 ## Modelo
 
 - S: capacidad (MWh). P: potencia máxima (MW). dt: duración del periodo (h). η: rendimiento de un ciclo completo, aplicado solo al cargar.
-- Guardar x MWh cuesta precio · x / η. Vender x MWh ingresa precio · x.
+- x es siempre la energía intercambiada con la red en el periodo (MWh, x ≥ 0).
+- Comprar x MWh cuesta precio · x y la carga sube x · η. Vender x MWh ingresa precio · x y la carga baja x.
 - La carga está siempre entre 0 y S. La energía intercambiada con la red por periodo no supera P · dt.
 - No se puede cargar y vender en el mismo periodo.
 - La batería empieza vacía y la energía que sobra al final vale 0.
@@ -30,7 +31,7 @@ Pregunta de la versión 1: ¿cuánto habría ganado una batería en España en u
 
 Con S = 1 MWh, η = 0,85 y sin límite de potencia:
 
-- Llenar desde vacía a 10 €/MWh: carga 1, dinero −11,76 €.
+- Llenar desde vacía a 10 €/MWh (comprar x = 1/η ≈ 1,176 MWh): carga 1, dinero −11,76 €.
 - Vaciar desde llena a 60 €/MWh: carga 0, dinero +60 €.
 - Vender estando vacía: se rechaza.
 - Precio constante y positivo: ganancia 0.
