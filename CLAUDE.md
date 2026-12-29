@@ -74,7 +74,7 @@ Plan de la página (29 de diciembre de 2026, pendiente de hacer):
 - La persona pone su consumo al año, los kWp de placas, su zona y el tamaño y precio de la batería.
 - La página responde sí o no, cuánto ahorra al año, en cuántos años se paga y el precio máximo al que compensaría.
 - Compara tres casos: sin batería, batería con la regla normal (guarda lo que sobra y lo usa cuando falta) y plan óptimo con todo conocido. La respuesta sale de la regla normal; el óptimo solo dice cuánto falta por ganar.
-- Falta en el motor: la regla normal, con sus pruebas.
+- La regla normal ya está en el motor: `run_self_consumption`.
 - Consumo: perfil horario P2.0TD de 2026, en el anexo III del BOE-A-2025-27012, multiplicado por el consumo anual. Es un perfil medio de muchas casas: una casa real tiene más picos.
 - Sol: PVGIS (API v5_3, `seriescalc`). No admite peticiones desde el navegador, así que se descarga una vez por zona y se guarda en `docs/`. Si el año del sol no es el de los precios, se pierde la relación entre días soleados y precios bajos.
 - Falta por comprobar: el precio horario de los excedentes en PVPC, si los impuestos se aplican antes o después de restar la compensación, y cuántos años dura una batería.

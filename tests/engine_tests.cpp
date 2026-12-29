@@ -262,6 +262,36 @@ void homes() {
     for (double p : {10.0, 60.0, 40.0, 120.0, 30.0}) market.push_back({p, p, 0, 0, 1});
     near(-plan_home(unlimited, market).cost, 121.1765, 1e-4, "an empty home is just a battery");
 
+    // The default rule, by hand. 3 kWh of surplus, then 1 and 4 kWh needed.
+    const std::vector<HomePeriod> sunny{
+        {0.18, 0.05, 1, 4, 1}, {0.10, 0.05, 1, 0, 1}, {0.30, 0.05, 4, 0, 1}};
+    const HomeRun rule = run_self_consumption(small, sunny);
+    near(rule.charge[1], 2.55, 1e-9, "the rule stores the whole surplus");
+    near(rule.grid[0], 0, 1e-9, "and exports nothing");
+    near(rule.charge[2], 1.55, 1e-9, "it gives energy back at once, however cheap the grid is");
+    near(rule.cost, (4 - 1.55) * 0.30, 1e-9, "and imports what is missing");
+    const HomeRun weak = run_self_consumption({5, 2, 0.85}, sunny);
+    near(weak.grid[0], -1, 1e-9, "surplus beyond the power is exported");
+    near(weak.grid[2], 4 - 0.7, 1e-9, "the charge left covers part of the load");
+    near(run_self_consumption({1, 5, 0.85}, sunny).grid[0], -(3 - 1 / 0.85), 1e-9,
+         "surplus beyond the capacity is exported");
+    check(plan_home(small, sunny).cost < rule.cost - 1e-6, "the plan waits for the dear hour");
+
+    // Pseudo-random homes: the plan can never cost more than the rule.
+    unsigned seed = 7;
+    const auto draw = [&] { return (seed = seed * 1103515245u + 12345u) / 4294967296.0; };
+    bool never_worse = true;
+    for (int i = 0; i < 50; ++i) {
+        std::vector<HomePeriod> home;
+        for (int t = 0; t < 48; ++t) {
+            const double buy = 0.05 + 0.3 * draw();
+            home.push_back({buy, buy * draw(), draw(), 3 * draw() * (t % 24 > 8), 1});
+        }
+        never_worse &= plan_home({5, 2, 0.85}, home).cost <=
+                       run_self_consumption({5, 2, 0.85}, home).cost + 1e-3;
+    }
+    check(never_worse, "the plan is never dearer than the rule");
+
     // Bill 0 exports 0.10 and imports nothing; bill 1 imports 0.36.
     const std::vector<HomePeriod> months{{0.18, 0.05, 0, 2, 1}, {0.18, 0.05, 2, 0, 1}};
     const HomeRun run = run_without_battery(months);

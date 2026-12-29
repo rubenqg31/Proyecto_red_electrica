@@ -16,6 +16,23 @@ void validate_periods(const std::vector<HomePeriod>& periods) {
             throw std::invalid_argument("invalid home period");
 }
 
+// The charge that would leave the home exchanging nothing with the grid. It may
+// be out of reach.
+double balanced_charge(const Battery& battery, const HomePeriod& p, double charge) {
+    const double surplus = p.solar - p.load;
+    return charge + (surplus > 0 ? surplus * battery.efficiency : surplus);
+}
+
+// Fills in grid and cost from the charge.
+void settle_run(const Battery& battery, const std::vector<HomePeriod>& periods, HomeRun& run) {
+    for (std::size_t t = 0; t < periods.size(); ++t) {
+        const HomePeriod& p = periods[t];
+        run.grid.push_back(p.load - p.solar +
+                           grid_energy(battery, run.charge[t], run.charge[t + 1]));
+        run.cost -= settle(p, run.grid.back());
+    }
+}
+
 class HomeModel : public StorageModel {
 public:
     HomeModel(const Battery& battery, const std::vector<HomePeriod>& periods)
@@ -38,9 +55,7 @@ public:
 
     void kinks(int t, double s, std::vector<double>& out) const override {
         out.push_back(s);
-        // The charge that leaves the home exchanging nothing with the grid.
-        const double surplus = periods_[t].solar - periods_[t].load;
-        out.push_back(surplus > 0 ? s + surplus * battery_.efficiency : s + surplus);
+        out.push_back(balanced_charge(battery_, periods_[t], s));
     }
 
 private:
@@ -65,18 +80,30 @@ HomeRun run_without_battery(const std::vector<HomePeriod>& periods) {
     return run;
 }
 
+HomeRun run_self_consumption(const Battery& battery, const std::vector<HomePeriod>& periods,
+                             double initial_charge) {
+    validate(battery);
+    validate_periods(periods);
+    if (!(initial_charge >= 0 && initial_charge <= battery.capacity))
+        throw std::invalid_argument("initial charge out of range");
+    HomeRun run;
+    run.charge.push_back(initial_charge);
+    for (const HomePeriod& p : periods) {
+        const double s = run.charge.back();
+        const StorageModel::Range reach = reachable_charge(battery, s, p.hours);
+        run.charge.push_back(std::clamp(balanced_charge(battery, p, s), reach.lo, reach.hi));
+    }
+    settle_run(battery, periods, run);
+    return run;
+}
+
 HomeRun plan_home(const Battery& battery, const std::vector<HomePeriod>& periods,
                   double initial_charge, int nodes) {
     validate(battery);
     validate_periods(periods);
     HomeRun run;
     run.charge = optimize(HomeModel(battery, periods), initial_charge, nodes).state;
-    for (std::size_t t = 0; t < periods.size(); ++t) {
-        const HomePeriod& p = periods[t];
-        run.grid.push_back(p.load - p.solar +
-                           grid_energy(battery, run.charge[t], run.charge[t + 1]));
-        run.cost -= settle(p, run.grid.back());
-    }
+    settle_run(battery, periods, run);
     return run;
 }
 
