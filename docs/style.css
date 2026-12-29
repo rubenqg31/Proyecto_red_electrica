@@ -27,6 +27,7 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--buy); outline-offset: 2px; }
 
 header { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; align-items: end; }
+.years { margin-top: 20px; }
 .result { background: var(--accent); color: #141413; padding: 20px 24px; display: grid; gap: 4px; font-size: 16px; }
 .result strong { font-size: clamp(38px, 5vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 
@@ -44,21 +45,16 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px; color: var(--soft); }
 .switch :focus-visible + span { outline: 3px solid var(--buy); outline-offset: 2px; }
 
 .head { display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; align-items: end; }
-.map { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 6px 8px; margin-top: 22px; }
-.hours { display: flex; flex-direction: column; justify-content: space-between; font-size: 13px; line-height: 1; color: var(--soft); text-align: right; }
-.plot { position: relative; cursor: crosshair; }
-#heat { display: block; width: 100%; height: clamp(230px, 34vw, 400px); image-rendering: pixelated; background: var(--tint); }
-#marker { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border: solid var(--ink); border-width: 0 1.5px; pointer-events: none; }
-.months { grid-column: 2; position: relative; height: 20px; font-size: 13px; color: var(--soft); }
-.months span { position: absolute; }
-.foot { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; margin-top: 10px; }
-.foot p { margin: 0; color: var(--soft); font-size: 15px; }
+#hours-chart { display: block; width: 100%; height: 490px; margin-top: 24px; touch-action: pan-y; }
+#hours-chart text, #day-chart text { fill: var(--soft); font-size: 13px; }
+#hours-chart .name, #day-chart .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
+#hours-chart rect { transition: y .45s ease, height .45s ease, opacity .15s; }
+#hours-chart.still rect { transition: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; align-items: center; }
 .legend span { display: inline-flex; align-items: center; gap: 7px; }
 .legend i { width: 14px; height: 14px; border-radius: 2px; }
 i.buy { background: var(--buy); } i.sell { background: var(--sell); } i.idle { background: var(--idle); }
 i.known { background: var(--ink); } i.unknown { background: var(--other); }
-.legend i.ramp { width: 150px; }
 
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 34px 0 0; padding-top: 22px; border-top: 1px solid var(--line); }
 .figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
@@ -71,8 +67,6 @@ i.known { background: var(--ink); } i.unknown { background: var(--other); }
 .nav button:disabled { opacity: .4; cursor: default; background: var(--bg); color: var(--ink); }
 #day-summary { margin-bottom: 14px; min-height: 1.5em; }
 #day-chart { display: block; width: 100%; height: 400px; margin-top: 14px; touch-action: pan-y; }
-#day-chart text { fill: var(--soft); font-size: 13px; }
-#day-chart .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
 
 details { margin-top: 18px; }
 summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 4px; }
@@ -104,9 +98,12 @@ li + li { margin-top: 8px; }
   .controls { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   fieldset .switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .switch span { height: 100%; }
-  .map { grid-template-columns: 30px minmax(0, 1fr); }
+  .seasons { display: flex; }
+  .seasons span { padding-inline: 6px; font-size: 14px; }
+  .seasons label { flex: auto; text-align: center; }
+  .seasons span { justify-content: center; }
   .bars { gap: 3px; }
   table { font-size: 13px; }
   th, td { padding-inline: 5px; }
 }
-@media (prefers-reduced-motion: reduce) { .busy { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .busy, #hours-chart rect { transition: none; } }

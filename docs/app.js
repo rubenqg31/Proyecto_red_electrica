@@ -1,7 +1,6 @@
 "use strict";
 {
   const $ = (id) => document.getElementById(id);
-  const root = document.documentElement;
   const SVG = "http://www.w3.org/2000/svg";
   const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
                   "septiembre", "octubre", "noviembre", "diciembre"];
@@ -24,6 +23,7 @@
   // ---- State -------------------------------------------------------------
 
   let days = [];        // days[d].periods[i] = {t, price, hours, clock}
+  let year = 0;         // year of the prices in days
   let result = null;    // last answer of the engine, for 1 MW
   let selected = -1;    // -1 until there is a best day to show
   let hovered = -1;
@@ -48,11 +48,11 @@
     return elapsed;
   }
 
-  function readDays(prices) {
+  function readDays(prices, ofYear) {
     let t = 0;
     return prices.map((list, d) => {
       const hours = list.length < 30 ? 1 : 0.25;
-      const date = new Date(2025, 0, 1 + d);
+      const date = new Date(ofYear, 0, 1 + d);
       return {
         date,
         month: date.getMonth(),
@@ -64,6 +64,9 @@
 
   const dayName = (d, options = { weekday: "long", day: "numeric", month: "long" }) =>
     days[d].date.toLocaleDateString("es-ES", options);
+  // Value of a date input for a day. toISOString would change the time zone.
+  const isoDate = (d) => [year, days[d].month + 1, days[d].date.getDate()]
+    .map((part) => String(part).padStart(2, "0")).join("-");
   const hourName = (clock) =>
     `${String(Math.floor(clock)).padStart(2, "0")}:${String(Math.round((clock % 1) * 60)).padStart(2, "0")}`;
 
@@ -84,90 +87,141 @@
 
   function solve() {
     const { duration, efficiency } = settings();
-    const key = `${duration}/${efficiency}`;
+    const key = `${year}/${duration}/${efficiency}`;
     if (answers.has(key)) {
       result = answers.get(key);
       document.querySelectorAll(".busy").forEach((node) => node.classList.remove("busy"));
       render();
       return;
     }
-    for (const id of ["profit", "heat", "figures", "day-chart", "bars"]) $(id).classList.add("busy");
+    for (const id of ["profit", "hours-chart", "figures", "day-chart", "bars"]) $(id).classList.add("busy");
     // Only one job at a time: when it ends, solve() looks at the sliders again.
     if (running) return;
     running = key;
-    worker.postMessage({ key, duration, efficiency });
+    worker.postMessage({ key, year, duration, efficiency });
   }
 
   worker.onmessage = ({ data }) => {
     running = null;
     if (data.error) return fail(data.error);
-    data.dailyKnown = dailyMoney(data.known);
-    data.dailyBlind = dailyMoney(data.blind);
-    answers.set(data.key, data);
+    // An answer for a year that is no longer on screen is not worth keeping.
+    if (data.key.startsWith(`${year}/`)) {
+      data.dailyKnown = dailyMoney(data.known);
+      data.dailyBlind = dailyMoney(data.blind);
+      answers.set(data.key, data);
+    }
     solve();
   };
   worker.onerror = (event) => fail(event.message);
 
   // ---- Drawing -----------------------------------------------------------
 
-  const colour = (name) => {
-    const probe = element("i");
-    probe.style.color = `var(${name})`;
-    document.body.append(probe);
-    const parts = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number);
-    probe.remove();
-    return parts.slice(0, 3);
-  };
-  const mix = (a, b, w) => a.map((x, i) => x + (b[i] - x) * w);
-  const PRICE_TOP = 160;
-  const priceRamp = () => [colour("--tint"), colour("--buy"), colour("--ink")];
-  const priceColour = ([low, middle, high], price) => {
-    const w = Math.min(1, Math.max(0, price / PRICE_TOP));
-    return w < 0.6 ? mix(low, middle, w / 0.6) : mix(middle, high, (w - 0.6) / 0.4);
-  };
+  const SEASONS = { year: null, winter: [11, 0, 1], spring: [2, 3, 4], summer: [5, 6, 7], autumn: [8, 9, 10] };
+  const season = () => document.querySelector('[name="season"]:checked').value;
 
-  function drawMap() {
-    const context = $("heat").getContext("2d");
-    const image = context.createImageData(days.length, 96);
-    const showPrice = $("view-price").checked;
-    if (!showPrice && !result) return;
-    const ramp = priceRamp();
-    const idle = colour("--idle"), buy = colour("--buy"), sell = colour("--sell");
-    const paint = (d, clock, hours, rgb) => {
-      for (let row = clock * 4; row < (clock + hours) * 4; ++row)
-        image.data.set([...rgb, 255], (row * days.length + d) * 4);
-    };
-    days.forEach((day, d) => {
+  // Averages for each clock hour, for a 1 MW battery: price, and energy bought
+  // and sold as a share of the most that fits in one hour.
+  function hourlyAverages() {
+    const run = current(), months = SEASONS[season()];
+    const hours = Array.from({ length: 24 }, () => ({ time: 0, price: 0, buy: 0, sell: 0 }));
+    for (const day of days) {
+      if (months && !months.includes(day.month)) continue;
       for (const p of day.periods) {
-        if (showPrice) {
-          paint(d, p.clock, p.hours, priceColour(ramp, p.price));
-        } else {
-          const energy = current().energy[p.t];
-          const share = Math.min(1, Math.abs(energy) / p.hours);
-          paint(d, p.clock, p.hours,
-                share < 0.01 ? idle : mix(idle, energy > 0 ? buy : sell, 0.35 + 0.65 * share));
-        }
-      }
-    });
-    context.putImageData(image, 0, 0);
-
-    const legend = $("map-legend");
-    legend.replaceChildren();
-    if (showPrice) {
-      const bar = element("i", undefined, "ramp");
-      const stops = [0, 0.2, 0.4, 0.6, 0.8, 1].map((w) =>
-        `rgb(${priceColour(ramp, w * PRICE_TOP).map(Math.round)})`);
-      bar.style.background = `linear-gradient(90deg, ${stops})`;
-      const item = element("span", "0 €/MWh o menos");
-      item.append(bar, `${PRICE_TOP} o más`);
-      legend.append(item);
-    } else {
-      for (const [name, text] of [["buy", "Compra"], ["sell", "Vende"], ["idle", "Espera"]]) {
-        const item = element("span");
-        item.append(element("i", undefined, name), text);
-        legend.append(item);
+        const hour = hours[Math.floor(p.clock)], energy = run.energy[p.t];
+        hour.time += p.hours;
+        hour.price += p.price * p.hours;
+        if (energy > 0) hour.buy += energy; else hour.sell -= energy;
       }
     }
+    return hours.map(({ time, price, buy, sell }) =>
+      ({ price: price / time, buy: buy / time, sell: sell / time }));
+  }
+
+  // First hour of the three in a row with the most energy.
+  function busiest(values) {
+    let best = 0;
+    for (let h = 1; h + 3 <= 24; ++h)
+      if (values[h] + values[h + 1] + values[h + 2] > values[best] + values[best + 1] + values[best + 2]) best = h;
+    return best;
+  }
+
+  let averages = [];
+  let hoursScale = null;
+  let hoveredHour = -1;
+
+  function drawHours() {
+    if (!result) return;
+    const chart = $("hours-chart");
+    const width = chart.clientWidth, height = 490, left = 44, right = 4;
+    const priceTop = 34, priceBottom = 130, middle = 312, reach = 118;
+    averages = hourlyAverages();
+    chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    const x = (h) => left + (width - left - right) * h / 24;
+    const slot = x(1) - x(0), bar = Math.min(34, slot * 0.74);
+    const top = Math.ceil(Math.max(...averages.map((a) => a.price)) / 50) * 50;
+    const y = (price) => priceBottom - (priceBottom - priceTop) * price / top;
+
+    // The bars are kept between draws, so that they move to their new size.
+    if (!chart.querySelector("rect")) {
+      chart.append(svg("g", {}), svg("g", {}));
+      for (let h = 0; h < 24; ++h)
+        chart.lastChild.append(svg("rect", { rx: 5, fill: "var(--sell)" }), svg("rect", { rx: 5, fill: "var(--buy)" }));
+    }
+    const [back, bars] = chart.children;
+    averages.forEach((a, h) => {
+      const place = (node, from, size) => {
+        node.setAttribute("x", x(h) + (slot - bar) / 2);
+        node.setAttribute("width", bar);
+        node.style.y = `${from}px`;
+        node.style.height = `${size}px`;
+        node.style.opacity = hoveredHour < 0 || hoveredHour === h ? 1 : 0.4;
+      };
+      place(bars.children[2 * h], middle - 1 - reach * a.sell, reach * a.sell);
+      place(bars.children[2 * h + 1], middle + 1, reach * a.buy);
+    });
+
+    const nodes = [svg("text", { x: 0, y: 14, class: "name" }, "Precio medio (€/MWh)")];
+    for (const price of [0, top / 2, top])
+      nodes.push(svg("line", { x1: left, x2: width - right, y1: y(price), y2: y(price), stroke: "var(--line)" }),
+                 svg("text", { x: left - 8, y: y(price) + 4, "text-anchor": "end" }, number(price)));
+    const points = averages.map((a, h) => `${x(h + 0.5)},${y(a.price)}`).join(" ");
+    nodes.push(
+      svg("polygon", { points: `${x(0.5)},${y(0)} ${points} ${x(23.5)},${y(0)}`, fill: "var(--ink)", opacity: 0.08 }),
+      svg("polyline", { points, fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round" }),
+      svg("rect", { x: 0, y: middle - reach - 24, width: 12, height: 12, rx: 2, fill: "var(--sell)" }),
+      svg("text", { x: 18, y: middle - reach - 13, class: "name" }, "Vende"),
+      svg("rect", { x: 0, y: middle + reach + 10, width: 12, height: 12, rx: 2, fill: "var(--buy)" }),
+      svg("text", { x: 18, y: middle + reach + 21, class: "name" }, "Compra"),
+      svg("line", { x1: left, x2: width - right, y1: middle, y2: middle, stroke: "var(--soft)" }));
+    for (const share of [-1, -0.5, 0.5, 1])
+      nodes.push(svg("line", { x1: left, x2: width - right, y1: middle - reach * share, y2: middle - reach * share, stroke: "var(--line)" }),
+                 svg("text", { x: left - 8, y: middle - reach * share + 4, "text-anchor": "end" }, `${Math.abs(share) * 100} %`));
+    for (let h = 0; h <= 24; h += width < 560 ? 6 : 3)
+      nodes.push(svg("text", { x: x(h), y: height - 6, "text-anchor": h === 24 ? "end" : h ? "middle" : "start" }, `${h} h`));
+    if (hoveredHour >= 0)
+      nodes.push(svg("circle", { cx: x(hoveredHour + 0.5), cy: y(averages[hoveredHour].price), r: 5, fill: "var(--ink)" }));
+    back.replaceChildren(...nodes);
+    hoursScale = { left, right, width };
+
+    if (hoveredHour >= 0) return;
+    const buy = busiest(averages.map((a) => a.buy)), sell = busiest(averages.map((a) => a.sell));
+    $("year-title").textContent = `Sobre todo compra de ${buy} a ${buy + 3} h y vende de ${sell} a ${sell + 3} h`;
+    $("hours-table").replaceChildren(...averages.map((a, h) => {
+      const row = element("tr");
+      for (const text of [`${h} a ${h + 1} h`, number(a.price, 1), number(a.buy * 100), number(a.sell * 100)])
+        row.append(element("td", text));
+      return row;
+    }));
+  }
+
+  function hoverHour(h, px, py) {
+    if (!result) return;
+    hoveredHour = h;
+    drawHours();
+    if (h < 0) return hideTip();
+    const { price, buy, sell } = averages[h];
+    showTip(`De ${h} a ${h + 1} h\nVende al ${number(sell * 100)} % de su potencia\n` +
+            `Compra al ${number(buy * 100)} %\nPrecio medio: ${number(price, 1)} €/MWh`, px, py);
   }
 
   function drawFigures() {
@@ -191,10 +245,9 @@
       box.append(element("dt", label), element("dd", value));
       return box;
     }));
-    $("year-title").textContent = `Compra a ${number(paid / bought)} y vende a ${number(earned / sold)} €/MWh de media`;
     $("profit").textContent = rounded((earned - paid) * power);
     $("result-label").textContent = settings().known
-      ? "Como máximo, en 2025" : "Sin conocer los precios, en 2025";
+      ? `Como máximo, en ${year}` : `Sin conocer los precios, en ${year}`;
     $("profit-note").textContent =
       `con ${number(power)} MW y ${number(power * duration)} MWh de capacidad`;
   }
@@ -275,10 +328,9 @@
       : gain >= 0 ? `Ese día gana ${money(gain)}.`
       : `Ese día sale a ${money(gain)}: ${run.charge[first + count] > run.charge[first] + 1e-6
           ? "compra energía que venderá más adelante." : "las previsiones fallaron."}`;
-    $("date").value = `2025-${String(day.month + 1).padStart(2, "0")}-${String(day.date.getDate()).padStart(2, "0")}`;
+    $("date").value = isoDate(selected);
     $("prev").disabled = selected === 0;
     $("next").disabled = selected === days.length - 1;
-    $("marker").style.left = `${(selected + 0.5) / days.length * 100}%`;
     $("day-table").replaceChildren(...day.periods.map((p) => {
       const row = element("tr");
       const energy = run.energy[p.t] * power;
@@ -337,7 +389,7 @@
   function render() {
     if (selected < 0) selected = bestDay(1);
     drawControls();
-    drawMap();
+    drawHours();
     drawFigures();
     drawDay();
     drawMonths();
@@ -372,14 +424,6 @@
       `${dayName(d, { day: "numeric", month: "long" })}, ${hourName(p.clock)}`;
   }
 
-  function mapCell(event) {
-    const box = $("heat").getBoundingClientRect();
-    const d = Math.floor((event.clientX - box.left) / box.width * days.length);
-    const clock = (event.clientY - box.top) / box.height * 24;
-    const day = days[Math.max(0, Math.min(days.length - 1, d))];
-    return { d: days.indexOf(day), p: day.periods.findLast((q) => q.clock <= clock) || day.periods[0] };
-  }
-
   function hover(i, x, y) {
     if (!result) return;
     hovered = i;
@@ -393,25 +437,36 @@
       $(id).addEventListener("input", () => { drawControls(); solve(); });
     for (const id of ["mode-known", "mode-blind"])
       $(id).addEventListener("change", () => { if (result) render(); });
-    for (const id of ["view-action", "view-price"]) $(id).addEventListener("change", drawMap);
+    for (const input of document.querySelectorAll('[name="year"]'))
+      input.addEventListener("change", () => showYear(+input.value).catch(fail));
+    for (const input of document.querySelectorAll('[name="season"]')) input.addEventListener("change", drawHours);
 
-    const plot = $("heat");
-    plot.addEventListener("pointermove", (event) => {
-      if (!result) return;
-      const { d, p } = mapCell(event);
-      showTip(describe(d, p), event.clientX, event.clientY);
+    const hours = $("hours-chart");
+    hours.addEventListener("pointermove", (event) => {
+      if (!hoursScale) return;
+      const { left, right, width } = hoursScale;
+      const h = Math.floor((event.clientX - hours.getBoundingClientRect().left - left) / (width - left - right) * 24);
+      hoverHour(h >= 0 && h < 24 ? h : -1, event.clientX, event.clientY);
     });
-    plot.addEventListener("pointerleave", hideTip);
-    plot.addEventListener("click", (event) => select(mapCell(event).d));
+    hours.addEventListener("pointerleave", () => hoverHour(-1));
+    hours.addEventListener("blur", () => hoverHour(-1));
+    hours.addEventListener("keydown", (event) => {
+      const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (!move || !hoursScale) return;
+      event.preventDefault();
+      const h = Math.max(0, Math.min(23, hoveredHour + move));
+      const box = hours.getBoundingClientRect();
+      hoverHour(h, box.left + hoursScale.left + (hoursScale.width - hoursScale.left) * h / 24, box.top + 170);
+    });
 
     $("prev").addEventListener("click", () => select(selected - 1));
     $("next").addEventListener("click", () => select(selected + 1));
     $("best").addEventListener("click", () => { if (result) select(bestDay(1)); });
     $("worst").addEventListener("click", () => { if (result) select(bestDay(-1)); });
     $("date").addEventListener("change", () => {
-      const [year, month, day] = $("date").value.split("-").map(Number);
+      const [inYear, month, day] = $("date").value.split("-").map(Number);
       const d = days.findIndex((x) => x.month === month - 1 && x.date.getDate() === day);
-      if (year === 2025 && d >= 0) select(d);
+      if (inYear === year && d >= 0) select(d);
     });
 
     const chart = $("day-chart");
@@ -439,29 +494,44 @@
     $("bars").addEventListener("pointerleave", hideTip);
     addEventListener("scroll", hideTip, { passive: true });
 
-    const resized = new ResizeObserver(() => { if (selected >= 0) drawDay(); });
+    const resized = new ResizeObserver(() => {
+      if (selected < 0) return;
+      // Resizing must not look like a change in the data.
+      hours.classList.add("still");
+      drawHours();
+      drawDay();
+      requestAnimationFrame(() => hours.classList.remove("still"));
+    });
     resized.observe(chart);
-    const repaint = () => { if (days.length) drawMap(); };
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", repaint);
-    const themed = new MutationObserver(repaint);
-    themed.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
   }
 
-  async function start() {
-    drawControls();
-    const answer = await fetch("prices-2025.json");
-    if (!answer.ok) throw new Error(`prices: ${answer.status}`);
-    const prices = (await answer.json()).days;
-    days = readDays(prices);
-    $("map-months").replaceChildren(...MONTHS.map((name, m) => {
-      const label = element("span", name.slice(0, innerWidth < 520 ? 1 : 3));
-      label.style.left = `${days.findIndex((day) => day.month === m) / days.length * 100}%`;
-      return label;
-    }));
-    listen();
-    worker.postMessage({ days: prices });
+  // Shows a year, downloading its prices the first time.
+  const loaded = new Map();
+  async function showYear(wanted) {
+    if (!loaded.has(wanted)) {
+      $("profit").classList.add("busy");
+      const answer = await fetch(`prices-${wanted}.json`);
+      if (!answer.ok) throw new Error(`prices: ${answer.status}`);
+      const prices = (await answer.json()).days;
+      loaded.set(wanted, readDays(prices, wanted));
+      worker.postMessage({ year: wanted, days: prices });
+    }
+    // Another year may have been chosen during the download.
+    if (+document.querySelector('[name="year"]:checked').value !== wanted) return;
+    year = wanted;
+    days = loaded.get(wanted);
+    selected = hovered = hoveredHour = -1;
+    result = null;
+    document.querySelector(".year").textContent = year;
+    const last = days.length - 1;
+    $("date").min = isoDate(0);
+    $("date").max = isoDate(last);
+    $("data-range").textContent =
+      `Los de ${year} van del 1 de enero al ${dayName(last, { day: "numeric", month: "long" })}.`;
     solve();
   }
 
-  start().catch(fail);
+  drawControls();
+  listen();
+  showYear(+document.querySelector('[name="year"]:checked').value).catch(fail);
 }

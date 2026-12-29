@@ -27,7 +27,8 @@ http://localhost:8000. After changing the engine, run `web/build.sh`, which need
 [Emscripten](https://emscripten.org), to update `docs/engine.js`.
 
 Prices come from [OMIE](https://www.omie.es), the market operator:
-`python3 tools/fetch_prices.py 2025 docs/prices-2025.json`.
+`python3 tools/fetch_prices.py 2026 docs/prices-2026.json`. Household prices (PVPC)
+come from [ESIOS](https://www.esios.ree.es), with `tools/fetch_pvpc.py`.
 
 ## How it works
 
