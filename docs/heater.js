@@ -44,8 +44,13 @@
     return { year, days: days.length, price, clock, last };
   }
 
+  function showBusy() {
+    for (const id of ["answer", "answer-note", "heater-chart", "costs"]) $(id).classList.add("busy");
+  }
+
   async function loadYear(year) {
     if (!years.has(year)) {
+      showBusy();
       const answer = await fetch(`pvpc-${year}.json`);
       if (!answer.ok) throw new Error(`prices: ${answer.status}`);
       years.set(year, readPrices((await answer.json()).days, year));
@@ -82,7 +87,7 @@
       render();
       return;
     }
-    for (const id of ["answer", "answer-note", "heater-chart", "costs"]) $(id).classList.add("busy");
+    showBusy();
     if (running) return;
     running = key;
     worker.postMessage({ key, ...input, price: prices.price, clock: prices.clock });

@@ -37,7 +37,7 @@ Además de útil, tiene que poder defenderse en una entrevista: lo que cuenta es
 - `battery`: `step` aplica una acción y devuelve la carga nueva, el dinero y si era posible. No decide nada.
 - `storage_model`: lo que `optimizer` necesita saber de algo que guarda energía. La decisión es siempre el estado al final del periodo.
 - `optimizer`: programación dinámica del último periodo al primero, con todos los precios conocidos. No sabe si planifica una batería, un termo o una casa.
-- `water_heater`: el termo, con el plan óptimo, un termostato y el mejor temporizador fijo para comparar.
+- `water_heater`: el termo, con el plan óptimo, un termostato y el mejor temporizador fijo (uno o dos ratos al día y varias temperaturas).
 - `home`: casa con placas y batería, y el tope de compensación de cada factura.
 - `strategy`: opera un día entero sin conocer sus precios. La previsión solo recibe los días anteriores.
 - `tests/engine_tests.cpp`: las pruebas. `tools/battery_year.cpp`: beneficio de una batería con un fichero de precios.
@@ -47,7 +47,8 @@ Compilar y probar: `cmake -S . -B build && cmake --build build && ./build/engine
 ## Web (`docs/`)
 
 - HTML, CSS y JavaScript sin librerías. Se publica con GitHub Pages desde la carpeta `docs/` de `main`.
-- `web/battery_api.cpp` es la puerta entre el motor y JavaScript: una sola función, `plan_battery`.
+- `web/battery_api.cpp` y `web/heater_api.cpp` son la puerta entre el motor y JavaScript: una función cada uno, `plan_battery` y `compare_heater`.
+- `index.html`, `app.js` y `worker.js` son la batería; `termo.html`, `heater.js` y `heater-worker.js`, el termo. `common.js` y `style.css` son de los dos.
 - `web/build.sh` compila el motor a WebAssembly y genera `docs/engine.js`. Hay que volver a ejecutarlo si cambia algo en `engine/`; `engine.js` no se edita a mano.
 - `docs/worker.js` ejecuta el motor en segundo plano, siempre para 1 MW. `docs/app.js` multiplica por la potencia y dibuja.
 - `docs/prices-2026.json` (el que sale por defecto) y `docs/prices-2025.json` salen de `tools/fetch_prices.py`. El de 2026 llega hasta el 30 de diciembre: hay que volver a descargarlo cuando acabe el año.
@@ -62,6 +63,8 @@ Compilar y probar: `cmake -S . -B build && cmake --build build && ./build/engine
 - Calentar gasta x kWh, sube T en x / C y cuesta precio · x. Límites: la potencia de la resistencia y la temperatura máxima.
 - Cada ducha resta energía a una hora fija, y el agua tiene que seguir bastante caliente.
 - Orden dentro de un periodo: ducha, enfriamiento, calentamiento. El calor de un periodo no se enfría hasta el siguiente.
+- El plan óptimo tiene que llegar a 60 °C cada día a una hora fija, y se prueban las horas. Así el estado sigue siendo solo la temperatura, sin tener que recordar si ese día ya llegó.
+- Impuestos: IVA 21 % e impuesto eléctrico 5,11 %, salvo del 22 de marzo al 31 de mayo de 2026 (10 % y 0,5 %).
 - El precio PVPC de mañana se publica la tarde anterior, así que usar `optimizer` con los precios de mañana no es hacer trampa. La batería industrial oferta antes de conocer el precio y por eso necesita `strategy`.
 
 **Casa con placas.** Batería, consumo y producción solar. Vender paga menos que lo que cuesta comprar. Guardar un excedente compensa solo si η · precio de compra > precio de venta.
@@ -117,7 +120,7 @@ Para comparar resultados, no para copiarlos en las pruebas.
 - [ ] Precios PVPC de 2025 y 2026, para el termo y la casa
 - [x] Web de la batería industrial, hecha
 - [ ] Activar GitHub Pages: primera publicación
-- [ ] Web del termo: segunda publicación
+- [ ] Web del termo: hecha, a falta de los precios PVPC reales
 - [ ] Web de la casa con placas: tercera publicación
 - [ ] Comparar el termo con una semana medida en uno real
 - [ ] Después: varias zonas de red unidas por cables limitados, y dónde conviene poner la batería
