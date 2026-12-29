@@ -30,6 +30,27 @@ header { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); 
 nav { display: flex; gap: 24px; padding-block: 14px 0 !important; font-size: 16px; }
 nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--soft); }
 nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px var(--accent); }
+.cover { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; padding-block: clamp(28px, 5vw, 72px); }
+.cover h1 { font-size: clamp(38px, 5.4vw, 68px); }
+.slab { background: var(--accent); color: #141413; padding: 22px 26px 8px; }
+.slab svg { display: block; width: 100%; height: 290px; margin-top: 12px; }
+.slab text { fill: #141413; font-size: 14px; }
+.slab text.name { font-weight: 600; font-size: 16px; }
+.slab .now { padding: 0; }
+.button { display: inline-flex; align-items: center; min-height: 48px; margin-top: 22px; padding: 4px 22px; background: var(--ink); color: var(--bg); text-decoration: none; font-weight: 500; }
+#merit { display: block; width: 100%; height: 360px; margin-top: 20px; }
+#merit text { fill: var(--soft); font-size: 13px; }
+#merit .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
+#merit rect { transition: x .5s ease, width .5s ease; }
+.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+.choices a { display: grid; grid-template-rows: 150px auto 1fr auto; gap: 10px; padding: 24px; border: 2px solid var(--ink); background: var(--bg); text-decoration: none; }
+.choices svg { width: 100%; height: 150px; }
+.choices h3 { margin: 6px 0 0; font-size: 24px; font-weight: 500; line-height: 1.15; letter-spacing: -.01em; }
+.choices p { margin: 0; color: var(--soft); }
+.choices strong { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.choices a:hover { background: var(--accent); color: #141413; }
+.choices a:hover p { color: inherit; }
+.choices .line { fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; }
 .years { margin-top: 20px; }
 /* The key figure is written on a battery, or on a tank, that fills and empties. */
 .device { position: relative; isolation: isolate; background: #fff8b8; color: #141413; border: 3px solid var(--ink); overflow: visible; }
@@ -38,9 +59,14 @@ nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -
 .tank { border-radius: 44px; margin-bottom: 14px; }
 .tank::before, .tank::after { content: ""; position: absolute; bottom: -17px; width: 12px; height: 14px; background: var(--ink); }
 .tank::before { left: 24%; } .tank::after { right: 24%; }
+.house { border-top: 0; }
+.roof { display: block; width: calc(100% + 28px); margin: 0 -14px; height: 92px; overflow: visible; }
+.roof polygon { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; fill: var(--bg); }
+.roof .panel { fill: var(--buy); stroke-width: 1.5; }
 .level { position: absolute; z-index: -1; inset: 0; background: var(--accent); }
 .battery .level { width: 100%; border-radius: 11px; transition: width .5s linear; }
 .tank .level { border-radius: 41px; clip-path: inset(var(--empty, 0%) 0 0 0 round 0 0 41px 41px); transition: clip-path .5s linear; }
+.house .level { clip-path: inset(var(--empty, 0%) 0 0 0); transition: clip-path .5s linear; }
 .result { padding: 24px 28px 8px; display: grid; gap: 4px; font-size: 16px; }
 .now { display: flex; align-items: center; gap: 10px; padding: 0 28px 14px 18px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .now button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 13px; cursor: pointer; }
@@ -61,16 +87,16 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px; color: var(--soft); }
 .switch :focus-visible + span { outline: 3px solid var(--buy); outline-offset: 2px; }
 
 .head { display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; align-items: end; }
-#hours-chart, #heater-chart { display: block; width: 100%; height: 490px; margin-top: 24px; touch-action: pan-y; }
-#hours-chart text, #heater-chart text, #day-chart text { fill: var(--soft); font-size: 13px; }
-#hours-chart .name, #heater-chart .name, #day-chart .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
+#hours-chart, #heater-chart, #home-chart { display: block; width: 100%; height: 490px; margin-top: 24px; touch-action: pan-y; }
+#hours-chart text, #heater-chart text, #home-chart text, #day-chart text { fill: var(--soft); font-size: 13px; }
+#hours-chart .name, #heater-chart .name, #home-chart .name, #day-chart .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
 #hours-chart rect { transition: y .45s ease, height .45s ease, opacity .15s; }
 #hours-chart.still rect { transition: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; align-items: center; }
 .legend span { display: inline-flex; align-items: center; gap: 7px; }
 .legend i { width: 14px; height: 14px; border-radius: 2px; }
 i.buy { background: var(--buy); } i.sell { background: var(--sell); } i.idle { background: var(--idle); }
-i.known { background: var(--ink); } i.unknown { background: var(--other); }
+i.sun { background: var(--sell); } i.known { background: var(--ink); } i.unknown { background: var(--other); }
 
 .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 34px 0 0; padding-top: 22px; border-top: 1px solid var(--line); }
 .figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
@@ -116,7 +142,7 @@ li + li { margin-top: 8px; }
 
 @media (max-width: 1080px) { .controls { grid-template-columns: repeat(3, minmax(0, 1fr)); } fieldset { grid-column: 1 / -1; } }
 @media (max-width: 760px) {
-  header, .cols { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  header, .cols, .cover, .choices { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
@@ -132,4 +158,4 @@ li + li { margin-top: 8px; }
   table { font-size: 13px; }
   th, td { padding-inline: 5px; }
 }
-@media (prefers-reduced-motion: reduce) { .busy, .level, #hours-chart rect { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .busy, .level, #hours-chart rect, #merit rect { transition: none; } }

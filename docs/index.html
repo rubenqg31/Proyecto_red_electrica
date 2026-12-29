@@ -3,123 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Batería y mercado eléctrico</title>
-<meta name="claude:search" content="Interactive page in Spanish about a grid battery trading in Spain's day-ahead electricity market in 2025 or 2026. Sliders set power, duration and efficiency; one chart shows the average hours in which the battery buys and sells, by season, and another shows the prices and charge of any day. Black, white and yellow energy arbitrage simulator.">
+<title>Guarda la luz cuando es barata</title>
+<meta name="claude:search" content="Cover page in Spanish that explains why the price of electricity changes every hour in Spain and what can be gained by storing energy. It shows the average day of prices on a yellow panel, a small model of how the market sets the price, and three choices: an industrial battery, an electric water heater and a home with solar panels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="band">
+<header class="band cover">
   <div class="intro">
-    <h1>¿Cuánto habría ganado una batería en España en <span class="year">2026</span>?</h1>
-    <div class="switch years" role="group" aria-label="Año">
-      <label><input type="radio" name="year" id="year-2026" value="2026" checked><span>2026</span></label>
-      <label><input type="radio" name="year" id="year-2025" value="2025"><span>2025</span></label>
-    </div>
-    <p>Compra electricidad cuando es barata, la guarda y la vende cuando es cara. Elige su tamaño y mira qué habría hecho cada hora del año con los precios reales del mercado.</p>
+    <h1>Guarda la luz cuando es barata</h1>
+    <p>El precio de la electricidad cambia cada hora. Si puedes guardar energía, en una batería o en el agua caliente de un termo, puedes cargar cuando está barata y usarla cuando está cara.</p>
+    <p>Esta web calcula, con los precios reales de España, cuándo conviene cargar y cuánto dinero supone.</p>
+    <a class="button" href="#elige">Elegir un caso</a>
   </div>
-  <div class="device battery">
-    <div class="level" id="level"></div>
-    <div class="result" aria-live="polite">
-    <span id="result-label">Ganancia</span>
-    <strong id="profit">Calculando…</strong>
-    <span id="profit-note">&nbsp;</span>
-    </div>
+  <div class="slab">
+    <strong>Un día medio de 2026 en el mercado (€/MWh)</strong>
+    <svg id="price-chart" role="img" aria-label="Precio medio de cada hora del día en 2026"></svg>
     <div class="now"><button type="button" id="play" aria-label="Pausar la animación">❚❚</button><span id="now">&nbsp;</span></div>
   </div>
 </header>
 
 <main>
-<section class="band controls" aria-label="Datos de la batería">
-  <label for="power">Potencia <output id="power-out"></output>
-    <input type="range" id="power" min="1" max="50" step="1" value="1"></label>
-  <label for="duration">Horas para vaciarla <output id="duration-out"></output>
-    <input type="range" id="duration" min="1" max="8" step="1" value="4"></label>
-  <label for="efficiency">Eficiencia <output id="efficiency-out"></output>
-    <input type="range" id="efficiency" min="70" max="95" step="1" value="85"></label>
-  <fieldset>
-    <legend>La batería decide…</legend>
-    <div class="switch">
-      <label><input type="radio" name="mode" id="mode-known" value="known" checked><span>conociendo todos los precios</span></label>
-      <label><input type="radio" name="mode" id="mode-blind" value="blind"><span>sin conocerlos</span></label>
-    </div>
-  </fieldset>
+<section class="band tint">
+  <h2>Por qué la luz no vale siempre lo mismo</h2>
+  <p>La electricidad se produce en el momento en que se usa, porque guardarla en grande es caro. Para cada hora, el mercado ordena las centrales de la más barata a la más cara y las va encendiendo hasta cubrir lo que hace falta. <strong>La última que entra pone el precio, y todas cobran ese.</strong></p>
+  <div class="switch" role="radiogroup" aria-label="Momento del día" style="margin-top:20px">
+    <label><input type="radio" name="moment" value="noon" checked><span>A mediodía</span></label>
+    <label><input type="radio" name="moment" value="night"><span>Por la noche</span></label>
+  </div>
+  <p id="merit-text" aria-live="polite"></p>
+  <svg id="merit" role="img" aria-label="Centrales ordenadas de la más barata a la más cara, y energía que hace falta"></svg>
+  <p><small>Ejemplo simplificado, con cifras redondas. En el mercado real hay muchas más centrales, y cada una cambia su oferta cada día.</small></p>
 </section>
 
-<section class="band" id="year">
-  <div class="head">
-    <h2 id="year-title">Qué hace a cada hora</h2>
-    <div class="switch seasons" role="group" aria-label="Época del año">
-      <label><input type="radio" name="season" id="season-year" value="year" checked><span>Todo el año</span></label>
-      <label><input type="radio" name="season" id="season-winter" value="winter"><span>Invierno</span></label>
-      <label><input type="radio" name="season" id="season-spring" value="spring"><span>Primavera</span></label>
-      <label><input type="radio" name="season" id="season-summer" value="summer"><span>Verano</span></label>
-      <label><input type="radio" name="season" id="season-autumn" value="autumn"><span>Otoño</span></label>
-    </div>
-  </div>
-  <p>Un día medio, hora a hora. Cuanto más larga es la barra, más energía compra o vende a esa hora. Si a una hora casi no hay barra, lo normal es que espere.</p>
-  <svg id="hours-chart" tabindex="0" role="img" aria-label="Media de compra, venta y precio en cada hora del día. Usa las flechas para recorrerlo."></svg>
-  <details><summary>Ver las medias en una tabla</summary>
-    <div class="scroll"><table><thead><tr><th>Hora</th><th>Precio medio (€/MWh)</th><th>Compra (% del máximo)</th><th>Vende (% del máximo)</th></tr></thead><tbody id="hours-table"></tbody></table></div>
-  </details>
-  <dl class="figures" id="figures"></dl>
+<section class="band">
+  <h2 id="gap-title">Ahí está la oportunidad</h2>
+  <p id="gap-text">Comprar en las horas baratas y usar o vender en las caras.</p>
+  <p>No siempre compensa. Al guardar energía se pierde una parte, y las baterías cuestan dinero. Por eso hay que hacer la cuenta en cada caso.</p>
 </section>
 
-<section class="band tint" id="day">
-  <div class="head">
-    <h2 id="day-title">Un día</h2>
-    <div class="nav">
-      <button type="button" id="prev" aria-label="Día anterior">←</button>
-      <input type="date" id="date" aria-label="Elegir día">
-      <button type="button" id="next" aria-label="Día siguiente">→</button>
-      <button type="button" id="best">El mejor día</button>
-      <button type="button" id="worst">El peor día</button>
-    </div>
+<section class="band tint" id="elige">
+  <h2>¿Qué quieres calcular?</h2>
+  <div class="choices">
+    <a href="bateria.html">
+      <svg viewBox="0 0 240 150" aria-hidden="true"><rect x="30" y="35" width="110" height="80" fill="#ffe600"></rect><rect class="line" x="30" y="35" width="165" height="80" rx="8"></rect><rect x="197" y="60" width="11" height="30" fill="currentColor"></rect></svg>
+      <h3>Una batería industrial</h3>
+      <p>¿Cuánto habría ganado comprando y vendiendo en el mercado?</p>
+      <strong>Calcular la batería</strong>
+    </a>
+    <a href="termo.html">
+      <svg viewBox="0 0 240 150" aria-hidden="true"><path d="M82 62h76v46a22 22 0 0 1-22 22h-32a22 22 0 0 1-22-22z" fill="#ffe600"></path><rect class="line" x="82" y="14" width="76" height="116" rx="22"></rect><path class="line" d="M104 130v14M136 130v14"></path></svg>
+      <h3>El termo de casa</h3>
+      <p>¿A qué horas lo enciendo para pagar menos sin quedarme sin agua caliente?</p>
+      <strong>Calcular el termo</strong>
+    </a>
+    <a href="placas.html">
+      <svg viewBox="0 0 240 150" aria-hidden="true"><rect x="58" y="92" width="124" height="46" fill="#ffe600"></rect><path class="line" d="M58 66v72h124V66M40 70l80-56 80 56z"></path><path d="M140 40l34 24v-13l-34-24z" fill="#257de0"></path></svg>
+      <h3>Una casa con placas</h3>
+      <p>¿Me compensa poner una batería para guardar lo que me sobra?</p>
+      <strong>Calcular la casa</strong>
+    </a>
   </div>
-  <p id="day-summary"></p>
-  <div class="legend">
-    <span><i class="buy"></i>Compra</span><span><i class="sell"></i>Vende</span><span><i class="idle"></i>Espera</span>
-  </div>
-  <svg id="day-chart" tabindex="0" role="img" aria-label="Precio de cada periodo del día y carga de la batería. Usa las flechas para recorrerlo."></svg>
-  <details><summary>Ver los datos del día en una tabla</summary>
-    <div class="scroll"><table><thead><tr><th>Hora</th><th>Precio (€/MWh)</th><th>Compra o vende (MWh)</th><th>Carga al final (MWh)</th></tr></thead><tbody id="day-table"></tbody></table></div>
-  </details>
-</section>
-
-<section class="band" id="blind">
-  <h2 id="gap-title">Lo que cuesta no conocer los precios</h2>
-  <p>En el mercado hay que ofertar el día antes, sin saber el precio. Aquí la batería supone que mañana se parecerá a la media de los siete días anteriores. Es una estrategia sencilla: una previsión mejor se acercaría más al máximo.</p>
-  <div class="legend"><span><i class="known"></i>Conociendo los precios</span><span><i class="unknown"></i>Sin conocerlos</span></div>
-  <div class="bars" id="bars"></div>
-  <details><summary>Ver los meses en una tabla</summary>
-    <div class="scroll"><table><thead><tr><th>Mes</th><th>Conociéndolos (€)</th><th>Sin conocerlos (€)</th></tr></thead><tbody id="month-table"></tbody></table></div>
-  </details>
 </section>
 
 <section class="band dark">
-  <div class="cols">
-    <div>
-      <h2>Cómo decide</h2>
-      <p>Empieza por la última hora del año y va hacia atrás. En cada hora calcula cuánto vale tener la batería más o menos llena, sabiendo ya lo que pasa después. Al llegar al 1 de enero tiene el mejor plan.</p>
-      <p id="rule"></p>
-      <p>El cálculo se hace en tu navegador, con un motor escrito en C++. <a href="https://github.com/rubenqg31/Proyecto_red_electrica">Ver el código en GitHub</a>.</p>
-    </div>
-    <div>
-      <h2>Hasta dónde vale</h2>
-      <ul>
-        <li>Es dinero ganado comprando y vendiendo. No descuenta lo que cuesta la batería, ni su desgaste, ni peajes o impuestos.</li>
-        <li>Conocer todos los precios es imposible: ese resultado es el máximo, no una promesa.</li>
-        <li>Supone que la batería no cambia el precio. Con muchas baterías a la vez dejaría de ser cierto.</li>
-        <li>Solo cuenta el mercado diario. Las baterías reales también cobran por otros servicios a la red.</li>
-        <li>Precios de España del mercado diario, publicados por <a href="https://www.omie.es">OMIE</a>. <span id="data-range"></span> Son precios por hora hasta septiembre de 2025 y cada 15 minutos desde octubre.</li>
-      </ul>
-    </div>
-  </div>
+  <h2>De dónde salen los datos</h2>
+  <p>Los precios del mercado son de <a href="https://www.omie.es">OMIE</a> y los de casa, la tarifa PVPC, de <a href="https://www.esios.ree.es">Red Eléctrica</a>. Los cálculos los hace un programa en C++ dentro de tu navegador, así que tus datos no salen de tu ordenador. <a href="https://github.com/rubenqg31/Proyecto_red_electrica">El código está en GitHub</a>.</p>
 </section>
 </main>
 <div id="tip" role="status" hidden></div>
 <script src="common.js"></script>
-<script src="app.js"></script>
+<script src="cover.js"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@ void validate_periods(const std::vector<HomePeriod>& periods) {
     for (const HomePeriod& p : periods)
         if (!std::isfinite(p.buy_price) || !std::isfinite(p.sell_price) || !(p.load >= 0) ||
             !std::isfinite(p.load) || !(p.solar >= 0) || !std::isfinite(p.solar) ||
-            !(p.hours > 0) || !std::isfinite(p.hours))
+            !(p.hours > 0) || !std::isfinite(p.hours) || !std::isfinite(p.toll))
             throw std::invalid_argument("invalid home period");
 }
 
@@ -111,13 +111,15 @@ double capped_cost(const std::vector<HomePeriod>& periods, const HomeRun& run,
                    const std::vector<int>& bill) {
     if (run.grid.size() != periods.size() || bill.size() != periods.size())
         throw std::invalid_argument("periods, run and bill must have the same length");
-    std::vector<double> cost;
+    std::vector<double> energy;  // of each bill, imports minus exports
+    double total = 0;
     for (std::size_t t = 0; t < periods.size(); ++t) {
         if (bill[t] < 0) throw std::invalid_argument("bill numbers must not be negative");
-        if (static_cast<std::size_t>(bill[t]) >= cost.size()) cost.resize(bill[t] + 1, 0.0);
-        cost[bill[t]] -= settle(periods[t], run.grid[t]);
+        if (static_cast<std::size_t>(bill[t]) >= energy.size()) energy.resize(bill[t] + 1, 0.0);
+        const double tolls = std::max(0.0, run.grid[t]) * periods[t].toll;
+        total += tolls;
+        energy[bill[t]] -= settle(periods[t], run.grid[t]) + tolls;
     }
-    double total = 0;
-    for (double c : cost) total += std::max(0.0, c);
+    for (double e : energy) total += std::max(0.0, e);
     return total;
 }

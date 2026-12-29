@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batería en casa con placas</title>
+<meta name="claude:search" content="Interactive calculator in Spanish that says whether a home battery pays off in a house with solar panels. The person sets consumption, panels, city, battery size and price, and gets a yes or no, the yearly saving, the payback time and the highest price worth paying. White, black and yellow, with a drawing of a house.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="band" aria-label="Páginas"><a href="index.html">Inicio</a><a href="bateria.html">Batería</a><a href="termo.html">Termo</a><a href="placas.html" aria-current="page">Placas</a></nav>
+<header class="band">
+  <div class="intro">
+    <h1>Tengo placas. ¿Me compensa una batería?</h1>
+    <p>A mediodía te sobra luz y te la pagan barata. Por la noche la compras más cara. Una batería guarda lo que sobra para después, pero también cuesta dinero. Pon tus datos y haz la cuenta.</p>
+  </div>
+  <div>
+    <svg class="roof" viewBox="0 0 400 92" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,92 200,4 400,92"></polygon><polygon class="panel" points="236,31 278,49.5 278,66 236,47.5"></polygon><polygon class="panel" points="284,52 326,70.5 326,87 284,68.5"></polygon></svg>
+    <div class="device house">
+      <div class="level" id="level"></div>
+      <div class="result" aria-live="polite">
+        <span id="answer-label">Con estos datos</span>
+        <strong id="answer">Calculando…</strong>
+        <span id="answer-note">&nbsp;</span>
+      </div>
+      <div class="now"><button type="button" id="play" aria-label="Pausar la animación">❚❚</button><span id="now">&nbsp;</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band controls heater" aria-label="Tu casa y tu batería">
+  <label for="load">Consumo al año <output id="load-out"></output>
+    <input type="range" id="load" min="1000" max="12000" step="250" value="3500"></label>
+  <label for="panels">Placas <output id="panels-out"></output>
+    <input type="range" id="panels" min="1" max="10" step="0.5" value="4"></label>
+  <label for="city">Zona
+    <select id="city"><option value="coruna">A Coruña</option><option value="barcelona">Barcelona</option><option value="bilbao">Bilbao</option><option value="madrid" selected>Madrid</option><option value="palma">Palma</option><option value="sevilla">Sevilla</option><option value="valencia">Valencia</option><option value="zaragoza">Zaragoza</option></select></label>
+  <label for="capacity">Batería <output id="capacity-out"></output>
+    <input type="range" id="capacity" min="2" max="20" step="1" value="5"></label>
+  <label for="price">Lo que cuesta, instalada <output id="price-out"></output>
+    <input type="range" id="price" min="500" max="12000" step="100" value="3500"></label>
+  <label for="year">Precios de
+    <select id="year"><option selected>2026</option></select></label>
+  <details><summary>Ajustar eficiencia y duración</summary><div>
+    <label for="efficiency">Eficiencia de la batería <output id="efficiency-out"></output>
+      <input type="range" id="efficiency" min="70" max="98" step="1" value="85"></label>
+    <label for="life">Años que esperas que dure <output id="life-out"></output>
+      <input type="range" id="life" min="5" max="20" step="1" value="10"></label>
+  </div></details>
+</section>
+
+<section class="band">
+  <h2 id="day-title">De dónde sale la luz de tu casa</h2>
+  <p id="day-text"></p>
+  <div class="switch seasons" role="radiogroup" aria-label="Época del año" style="margin-top:18px">
+    <label><input type="radio" name="season" value="all" checked><span>Todo el año</span></label>
+    <label><input type="radio" name="season" value="winter"><span>Invierno</span></label>
+    <label><input type="radio" name="season" value="summer"><span>Verano</span></label>
+  </div>
+  <div class="legend" style="margin-top:14px"><span><i class="sun"></i>Placas</span><span><i class="buy"></i>Batería</span><span><i class="idle"></i>Red</span></div>
+  <svg id="home-chart" tabindex="0" role="img" aria-label="Energía media que usa la casa cada hora, según venga de las placas, de la batería o de la red. Usa las flechas para recorrerlo."></svg>
+  <details><summary>Ver los datos en una tabla</summary>
+    <div class="scroll"><table><thead><tr><th>Hora</th><th>Producen las placas (kWh)</th><th>Placas (kWh)</th><th>Batería (kWh)</th><th>Red (kWh)</th></tr></thead><tbody id="home-table"></tbody></table></div>
+  </details>
+</section>
+
+<section class="band tint">
+  <h2 id="cost-title">Lo que pagas al año</h2>
+  <p id="cost-text"></p>
+  <div class="costs" id="costs"></div>
+</section>
+
+<section class="band">
+  <h2>Hasta cuánto pagar por cada tamaño</h2>
+  <p id="size-text"></p>
+  <div class="costs" id="sizes"></div>
+</section>
+
+<section class="band dark">
+  <div class="cols">
+    <div>
+      <h2>Cómo lo calculamos</h2>
+      <p>Seguimos tu casa hora a hora durante el año. La batería hace lo que hacen casi todas: guarda la luz que sobra y la devuelve en cuanto falta, sin mirar los precios.</p>
+      <p>Compras a la tarifa PVPC y lo que viertes se paga al precio del mercado, como dice el <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2019-5089">Real Decreto 244/2019</a>. En cada factura mensual, los excedentes pueden dejar a cero la energía que compras, pero no los peajes, y nunca te pagan de más.</p>
+      <p>El cálculo se hace en tu navegador, con el mismo motor en C++ que las otras páginas. <a href="https://github.com/rubenqg31/Proyecto_red_electrica">Ver el código en GitHub</a>.</p>
+    </div>
+    <div>
+      <h2>Hasta dónde vale</h2>
+      <ul>
+        <li>El consumo sigue el <a href="https://www.boe.es/diario_boe/txt.php?id=BOE-A-2025-27012">perfil oficial</a> de una casa media. Tu casa tiene más picos y otros horarios.</li>
+        <li>El sol es el que hizo cada hora en tu zona, según satélites de la NASA, en cuadros de unos 100 km. Suponemos placas al sur, con 30° de inclinación y sin sombras. <span id="sun-note"></span></li>
+        <li>Con tarifa fija o con otra compensación de excedentes, el resultado cambia.</li>
+        <li>No contamos ayudas, averías, el desgaste de la batería ni cambios futuros del precio de la luz.</li>
+        <li>El precio inicial de la batería es orientativo. Pon el de tu presupuesto.</li>
+        <li>No incluye la parte fija de la factura, que es igual con batería y sin ella. <span id="data-range"></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<div id="tip" role="status" hidden></div>
+<script src="common.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

@@ -47,8 +47,8 @@ Compilar y probar: `cmake -S . -B build && cmake --build build && ./build/engine
 ## Web (`docs/`)
 
 - HTML, CSS y JavaScript sin librerías. Se publica con GitHub Pages desde la carpeta `docs/` de `main`.
-- `web/battery_api.cpp` y `web/heater_api.cpp` son la puerta entre el motor y JavaScript: una función cada uno, `plan_battery` y `compare_heater`.
-- `index.html`, `app.js` y `worker.js` son la batería; `termo.html`, `heater.js` y `heater-worker.js`, el termo. `common.js` y `style.css` son de los dos.
+- `web/battery_api.cpp`, `web/heater_api.cpp` y `web/home_api.cpp` son la puerta entre el motor y JavaScript: una función cada uno, `plan_battery`, `compare_heater` y `compare_home`.
+- `index.html` y `cover.js` son la portada: qué hace la web, por qué cambia el precio y los tres casos. `bateria.html`, `app.js` y `worker.js` son la batería; `termo.html`, `heater.js` y `heater-worker.js`, el termo; `placas.html`, `home.js` y `home-worker.js`, la casa. `common.js` y `style.css` son de todas.
 - `web/build.sh` compila el motor a WebAssembly y genera `docs/engine.js`. Hay que volver a ejecutarlo si cambia algo en `engine/`; `engine.js` no se edita a mano.
 - `docs/worker.js` ejecuta el motor en segundo plano, siempre para 1 MW. `docs/app.js` multiplica por la potencia y dibuja.
 - `docs/prices-2026.json` (el que sale por defecto) y `docs/prices-2025.json` salen de `tools/fetch_prices.py`. El de 2026 llega hasta el 30 de diciembre: hay que volver a descargarlo cuando acabe el año.
@@ -69,15 +69,15 @@ Compilar y probar: `cmake -S . -B build && cmake --build build && ./build/engine
 
 **Casa con placas.** Batería, consumo y producción solar. Vender paga menos que lo que cuesta comprar. Guardar un excedente compensa solo si η · precio de compra > precio de venta.
 
-Plan de la página (29 de diciembre de 2026, pendiente de hacer):
+La página (`placas.html`):
 
-- La persona pone su consumo al año, los kWp de placas, su zona y el tamaño y precio de la batería.
-- La página responde sí o no, cuánto ahorra al año, en cuántos años se paga y el precio máximo al que compensaría.
+- La persona pone su consumo al año, los kWp de placas, su zona y el tamaño y precio de la batería. La página responde sí o no, cuánto ahorra al año, en cuántos años se paga y el precio máximo al que compensaría.
 - Compara tres casos: sin batería, batería con la regla normal (guarda lo que sobra y lo usa cuando falta) y plan óptimo con todo conocido. La respuesta sale de la regla normal; el óptimo solo dice cuánto falta por ganar.
-- La regla normal ya está en el motor: `run_self_consumption`.
-- Consumo: perfil horario P2.0TD de 2026, en el anexo III del BOE-A-2025-27012, multiplicado por el consumo anual. Es un perfil medio de muchas casas: una casa real tiene más picos.
-- Sol: PVGIS (API v5_3, `seriescalc`). No admite peticiones desde el navegador, así que se descarga una vez por zona y se guarda en `docs/`. Si el año del sol no es el de los precios, se pierde la relación entre días soleados y precios bajos.
-- Falta por comprobar: el precio horario de los excedentes en PVPC, si los impuestos se aplican antes o después de restar la compensación, y cuántos años dura una batería.
+- En el motor: `run_self_consumption` es la regla normal, `plan_home` el óptimo y `capped_cost` la factura.
+- Factura (Real Decreto 244/2019, artículo 14): cada excedente se paga al precio del mercado de su hora, se resta antes de impuestos y como mucho deja a cero la energía comprada en el mes. No descuenta peajes ni cargos (`toll`). Se ignora el coste de los desvíos, que es pequeño.
+- Consumo: perfil horario P2.0TD oficial, que `tools/make_load.py` saca del BOE y se multiplica por el consumo anual. Es un perfil medio de muchas casas: una casa real tiene más picos.
+- Sol: NASA POWER, con las nubes reales de cada hora (`tools/fetch_solar.py`). Llega con unos tres meses de retraso: las horas que faltan de 2026 se copian de 2025, y hay que volver a descargarlo. Se eligió en vez de PVGIS porque el sol es del mismo año que los precios.
+- Suposiciones propias, sin fuente: el 78 % de la producción ideal llega a la casa, y la batería tarda 2 horas en llenarse, con un máximo de 5 kW. Los 10 años son la garantía de la Huawei LUNA2000.
 
 ## Pruebas con resultado conocido
 
@@ -113,6 +113,7 @@ Casa (η = 0,85):
 Para comparar resultados, no para copiarlos en las pruebas.
 
 - Batería de 1 MW y 4 MWh, η = 0,85, precios de 2025 conocidos: 123.562 € con `optimizer`; un programa lineal independiente da un máximo de 123.602 €. Sin conocer los precios (`strategy`, media de los 7 días anteriores): unos 113.700 €. Con los de 2026 hasta el 30 de diciembre: 173.806 € y unos 162.400 €. Modo Energy cita unos 130.000 € por MW.
+- Casa en Madrid con 3.500 kWh al año, 4 kWp y batería de 5 kWh, precios de 2026: 267 € sin batería y 80 € con ella. Un cálculo aparte en Python da lo mismo.
 - Termo de 80 L, 1,5 kW, dos duchas al día: el plan óptimo ahorra unos 100–120 €/año frente a un termostato a 65 °C, con impuestos. Un temporizador fijo bien elegido consigue casi todo ese ahorro.
 
 ## Trampas
@@ -127,10 +128,12 @@ Para comparar resultados, no para copiarlos en las pruebas.
 
 - [x] Motor en C++: batería, óptimo, termo, casa y estrategia, con pruebas
 - [x] Precios del mercado de 2025 y 2026 en `docs/`
-- [ ] Precios PVPC de 2025 y 2026, para el termo y la casa
+- [x] Precios PVPC de 2026, para el termo y la casa
+- [ ] Los de 2025 (`docs/pvpc-2025.json`). Al añadirlos, volver a poner `<option>2025</option>` en `#year` de `termo.html` y `placas.html`
 - [x] Web de la batería industrial, hecha
-- [ ] Activar GitHub Pages: primera publicación
-- [ ] Web del termo: hecha, a falta de los precios PVPC reales. Al añadirlos, volver a poner en `index.html` el menú que enlaza con `termo.html`
-- [ ] Web de la casa con placas: tercera publicación
+- [x] GitHub Pages activado, desde `docs/`
+- [x] Web del termo y portada, hechas
+- [x] Web de la casa con placas, hecha
+- [ ] Volver a descargar el sol y los precios de 2026 cuando estén completos
 - [ ] Comparar el termo con una semana medida en uno real
 - [ ] Después: varias zonas de red unidas por cables limitados, y dónde conviene poner la batería

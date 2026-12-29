@@ -24,12 +24,6 @@
 
   // ---- Prices ------------------------------------------------------------
 
-  // VAT and electricity tax. Both were cut from 22 March to 31 May 2026.
-  function taxes(date) {
-    const cut = date >= new Date(2026, 2, 22) && date < new Date(2026, 5, 1);
-    return cut ? 1.10 * 1.005 : 1.21 * 1.0511269632;
-  }
-
   function readPrices(days, year) {
     const price = [], clock = [];
     let last;

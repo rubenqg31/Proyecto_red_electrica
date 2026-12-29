@@ -9,8 +9,9 @@ it make or save? One C++ engine answers that question for three cases:
   having a cold shower.
 - **Home with solar panels**: whether a battery pays off. The answer can be no.
 
-The page in `docs/` covers the industrial battery so far. The engine runs in the
-browser, compiled to WebAssembly.
+The site in `docs/` has a cover, which explains why the price changes every hour,
+and one page for each case. The engine runs in the browser, compiled to
+WebAssembly.
 
 ## Build and test
 
@@ -28,7 +29,10 @@ http://localhost:8000. After changing the engine, run `web/build.sh`, which need
 
 Prices come from [OMIE](https://www.omie.es), the market operator:
 `python3 tools/fetch_prices.py 2026 docs/prices-2026.json`. Household prices (PVPC)
-come from [ESIOS](https://www.esios.ree.es), with `tools/fetch_pvpc.py`.
+come from [ESIOS](https://www.esios.ree.es), with `tools/fetch_pvpc.py`. The solar
+home also uses hourly sunshine from [NASA POWER](https://power.larc.nasa.gov)
+(`tools/fetch_solar.py`) and the official consumption profile published in the
+BOE (`tools/make_load.py`).
 
 ## How it works
 
@@ -62,5 +66,8 @@ Main assumptions:
 - The battery does not change the market price. Grid fees, taxes, battery wear
   and other markets are ignored.
 - The water in the tank has one uniform temperature.
-- For the home, load and sunshine are known in advance, so the saving is an
-  upper bound.
+- The home battery stores any surplus and gives it back as soon as it is needed,
+  without looking at prices. The load is that of an average home, and the
+  sunshine covers cells about 100 km wide.
+- Sunshine arrives about three months late. Until then, the last months of 2026
+  use that of 2025.

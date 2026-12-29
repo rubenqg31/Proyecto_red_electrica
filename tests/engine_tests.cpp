@@ -297,6 +297,10 @@ void homes() {
     const HomeRun run = run_without_battery(months);
     near(capped_cost(months, run, {0, 0}), 0.26, 1e-9, "exports cancel imports in the same bill");
     near(capped_cost(months, run, {0, 1}), 0.36, 1e-9, "but not in another one");
+    // 2 kWh exported for 0.40 against 2 kWh imported for 0.36, of which 0.10 are tolls.
+    const std::vector<HomePeriod> tolls{{0.18, 0.20, 0, 2, 1, 0.05}, {0.18, 0.20, 2, 0, 1, 0.05}};
+    near(capped_cost(tolls, run_without_battery(tolls), {0, 0}), 0.10, 1e-9,
+         "exports never cancel the tolls");
 }
 
 void strategies() {
