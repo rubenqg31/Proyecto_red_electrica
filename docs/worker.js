@@ -2,7 +2,7 @@
 //
 // The engine always plans a 1 MW battery. A battery with twice the power and
 // twice the capacity makes exactly twice the money, so the page only scales.
-importScripts("engine.js");
+importScripts("engine.js?v=202612292122");
 
 // Prices of each year, already copied to the memory of the engine.
 const years = new Map();

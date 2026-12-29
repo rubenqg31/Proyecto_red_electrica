@@ -47,7 +47,7 @@
 
   // ---- Engine ------------------------------------------------------------
 
-  const worker = new Worker("worker.js");
+  const worker = new Worker("worker.js?v=202612292122");
 
   function fail(error) {
     console.error(error);

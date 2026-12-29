@@ -1,5 +1,5 @@
 // Runs the C++ engine for the solar home page, away from the page itself.
-importScripts("engine.js");
+importScripts("engine.js?v=202612292122");
 
 const ready = createEngine();
 const NODES = 61;  // charges tried by the plan that knows the future
