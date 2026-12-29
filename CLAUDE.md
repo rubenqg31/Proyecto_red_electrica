@@ -130,7 +130,7 @@ Para comparar resultados, no para copiarlos en las pruebas.
 - [ ] Precios PVPC de 2025 y 2026, para el termo y la casa
 - [x] Web de la batería industrial, hecha
 - [ ] Activar GitHub Pages: primera publicación
-- [ ] Web del termo: hecha, a falta de los precios PVPC reales
+- [ ] Web del termo: hecha, a falta de los precios PVPC reales. Al añadirlos, volver a poner en `index.html` el menú que enlaza con `termo.html`
 - [ ] Web de la casa con placas: tercera publicación
 - [ ] Comparar el termo con una semana medida en uno real
 - [ ] Después: varias zonas de red unidas por cables limitados, y dónde conviene poner la batería
