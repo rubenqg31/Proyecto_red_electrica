@@ -1,6 +1,16 @@
 # Proyecto: batería y red eléctrica
 
-Pregunta de la versión 1: ¿cuánto habría ganado una batería en España en un año, y cuánto se pierde por no conocer los precios futuros?
+## Objetivo
+
+Una web pública y útil que responda cuándo conviene cargar algo que guarda energía, y cuánto dinero supone. Un solo motor en C++ (`optimo`) y tres casos:
+
+| Caso | Pregunta de la web |
+| --- | --- |
+| Batería industrial | ¿Cuánto habría ganado en España en 2025, y cuánto se pierde por no conocer los precios futuros? |
+| Termo eléctrico | ¿A qué horas lo enciendo, según mis litros y mis duchas, y cuánto ahorro? |
+| Casa con placas | ¿Me compensa una batería? La respuesta puede ser «no». |
+
+Además de útil, tiene que poder defenderse en una entrevista: lo que cuenta es saber por qué el resultado es correcto y hasta dónde vale. Cada caso se publica por separado.
 
 ## Cómo trabajar conmigo
 
@@ -11,7 +21,7 @@ Pregunta de la versión 1: ¿cuánto habría ganado una batería en España en u
 - Explícame en español. El código, los comentarios y el README van en inglés; corrige mi inglés técnico.
 - No pases al paso siguiente si el actual no supera sus pruebas.
 
-## Modelo
+## Modelo de la batería
 
 - S: capacidad (MWh). P: potencia máxima (MW). dt: duración del periodo (h). η: rendimiento de un ciclo completo, aplicado solo al cargar.
 - x es siempre la energía intercambiada con la red en el periodo (MWh, x ≥ 0).
@@ -24,8 +34,24 @@ Pregunta de la versión 1: ¿cuánto habría ganado una batería en España en u
 ## Piezas en C++
 
 - `bateria`: dada la carga, una acción y el precio, devuelve la carga nueva y el dinero, y dice si la acción es posible. No decide nada.
-- `optimo`: programación dinámica del último periodo al primero, con todos los precios conocidos. Usa `bateria`.
+- `optimo`: programación dinámica del último periodo al primero, con todos los precios conocidos. Usa `bateria`. No debería depender de que lo que carga sea una batería, porque después servirá también para el termo y la casa.
 - `estrategia` (más adelante): decide sin ver precios futuros. Usa la misma `bateria`.
+- `termo` y `casa` (más adelante): los otros dos casos. `casa` usa `bateria`.
+- Web: HTML y JavaScript. El motor se compila a WebAssembly con Emscripten y todo corre en el navegador, con GitHub Pages. La web la puede hacer Claude, explicándome cómo se conecta.
+
+## Los otros dos casos
+
+No los empieces antes de tiempo; están aquí para que se entienda hacia dónde va el motor.
+
+**Termo.** Guarda calor. No puede vender.
+
+- Estado: la temperatura T del agua, supuesta uniforme. C = litros · 0,001163 kWh/°C.
+- Se enfría hacia la temperatura ambiente Ta: T pasa a Ta + (T − Ta) · e^(−UA · dt / C), con UA en kWh/(h·°C).
+- Calentar gasta x kWh, sube T en x / C y cuesta precio · x. Límites: la potencia de la resistencia y la temperatura máxima.
+- Cada ducha resta energía a una hora fija, y el agua tiene que seguir bastante caliente.
+- El precio PVPC de mañana se publica la tarde anterior, así que usar `optimo` con los precios de mañana no es hacer trampa. La batería industrial oferta antes de conocer el precio y por eso necesita `estrategia`.
+
+**Casa con placas.** Batería, consumo y producción solar. Vender paga menos que lo que cuesta comprar. Guardar un excedente compensa solo si η · precio de compra > precio de venta.
 
 ## Pruebas con resultado conocido
 
@@ -38,10 +64,49 @@ Con S = 1 MWh, η = 0,85 y sin límite de potencia:
 - Dos precios p1 y p2, con p2 ≥ 0: gana S · (p2 − p1/η) si η · p2 > p1; si no, 0.
 - Precios 10, 60, 40, 120, 30: ganancia 121,18 €.
 
-## Estado (23 de diciembre de 2026)
+Termo:
+
+- Calentar 80 L de 15 a 60 °C: 4,19 kWh.
+- 80 L a 65 °C, apagado 8 h, ambiente a 20 °C y pérdidas de 1,38 kWh/día a esa temperatura: baja a 60,3 °C.
+- Hacen falta 2 kWh al final, con precios 10 y 20 cént./kWh, y entre los dos periodos se conserva el 90 %: calentar antes, 22,2 cént. Con precios 10 y 10,5: esperar, 21 cént.
+
+Casa (η = 0,85):
+
+- Sobra 1 kWh a mediodía y falta 1 kWh por la noche; comprar a 18 y vender a 5 cént./kWh: guardarlo ahorra 10,3 cént. Con η = 0,2: ahorro 0.
+- Sin consumo ni placas, y comprando y vendiendo al mismo precio 10, 60, 40, 120, 30: 121,18 €, igual que la batería sola.
+
+## Datos de 2025
+
+- Mercado (OMIE), un fichero por día: `https://www.omie.es/es/file-download?parents=marginalpdbc&filename=marginalpdbc_AAAAMMDD.1`. Columnas: año, mes, día, periodo, Portugal, España.
+- Algunos días la versión buena acaba en `.2` (30 de octubre y 27 de noviembre); con `.1` llega una página HTML.
+- 24 periodos por día hasta el 30 de septiembre y 96 desde el 1 de octubre. 23 el 30 de marzo y 100 el 26 de octubre.
+- PVPC: `https://api.esios.ree.es/archives/70/download_json?date=AAAA-MM-DD`, campo `PCB`, en €/MWh y sin impuestos. Si se piden muchos días seguidos, la web bloquea las descargas: hay que ir despacio.
+
+## Referencias para contrastar
+
+Calculadas por Claude con un programa aparte. Son para comparar al final, no para copiarlas.
+
+- Batería de 1 MW y 4 MWh, η = 0,85, precios de 2025 conocidos: unos 123.600 €. Modo Energy cita unos 130.000 € por MW.
+- Termo de 80 L, 1,5 kW, dos duchas al día: `optimo` ahorra unos 100–120 €/año frente a un termostato a 65 °C, con impuestos. Un temporizador fijo bien elegido consigue casi todo ese ahorro.
+
+## Trampas
+
+- Usar en `estrategia` un precio que aún no se conocía invalida el resultado.
+- Con periodos de 15 minutos, la energía máxima por periodo es P · dt, no P.
+- El ahorro del termo se compara con un termostato normal y con un temporizador fijo, no con el peor horario.
+- La web no debe recomendar guardar el agua por debajo de 60 °C (legionela).
+- La compensación de excedentes tiene un tope en cada factura, y eso une todas las horas del mes.
+
+## Estado (29 de diciembre de 2026)
+
+`bateria.cpp` está escrito, pero no compila y no tiene pruebas.
 
 - [ ] `bateria` con precios inventados (paso actual)
 - [ ] `optimo` y la prueba de 121,18 €
 - [ ] Precios reales de España de 2025
-- [ ] `estrategia`
-- [ ] Web y README en inglés
+- [ ] Web de la batería industrial y README en inglés: primera publicación
+- [ ] `termo` y su web: segunda publicación
+- [ ] Comparar el termo con una semana medida en uno real
+- [ ] `estrategia` (propuesta: después del termo, por confirmar)
+- [ ] `casa` y su web: tercera publicación
+- [ ] Después: varias zonas de red unidas por cables limitados, y dónde conviene poner la batería
