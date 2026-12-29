@@ -50,6 +50,7 @@ Compilar y probar: `cmake -S . -B build && cmake --build build && ./build/engine
 - `web/battery_api.cpp`, `web/heater_api.cpp` y `web/home_api.cpp` son la puerta entre el motor y JavaScript: una función cada uno, `plan_battery`, `compare_heater` y `compare_home`.
 - `index.html` y `cover.js` son la portada: qué hace la web, por qué cambia el precio y los tres casos. `bateria.html`, `app.js` y `worker.js` son la batería; `termo.html`, `heater.js` y `heater-worker.js`, el termo; `placas.html`, `home.js` y `home-worker.js`, la casa. `common.js` y `style.css` son de todas.
 - `web/build.sh` compila el motor a WebAssembly y genera `docs/engine.js`. Hay que volver a ejecutarlo si cambia algo en `engine/`; `engine.js` no se edita a mano.
+- Antes de publicar un cambio en un `.js` o `.css` de `docs/`, ejecutar `web/version.sh`. Si no, el navegador mezcla la página nueva con archivos antiguos que tiene guardados, y se ve sin colores.
 - `docs/worker.js` ejecuta el motor en segundo plano, siempre para 1 MW. `docs/app.js` multiplica por la potencia y dibuja.
 - `docs/prices-2026.json` (el que sale por defecto) y `docs/prices-2025.json` salen de `tools/fetch_prices.py`. El de 2026 llega hasta el 30 de diciembre: hay que volver a descargarlo cuando acabe el año.
 - Probar en local: `python3 -m http.server -d docs` y abrir http://localhost:8000. Abrir `index.html` con doble clic no funciona.

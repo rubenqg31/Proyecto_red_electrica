@@ -59,7 +59,7 @@
 
   // ---- Engine ------------------------------------------------------------
 
-  const worker = new Worker("heater-worker.js");
+  const worker = new Worker("heater-worker.js?v=202612292122");
 
   function fail(error) {
     console.error(error);
