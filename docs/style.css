@@ -18,7 +18,7 @@
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 "Hanken Grotesk", system-ui, sans-serif; overflow-x: clip; }
 .band { padding: clamp(28px, 4vw, 56px) max(16px, 5vw, (100vw - 1240px) / 2); }
 .tint { background: var(--tint); --idle: light-dark(#bdbdb6, #5a5a54); }
-.tint .legend, #blind .legend { margin-top: 14px; }
+main p + .legend { margin-top: 14px; }
 h1, h2 { font-weight: 500; line-height: 1.08; margin: 0; text-wrap: balance; letter-spacing: -.02em; }
 h1 { font-size: clamp(32px, 4.4vw, 52px); }
 h2 { font-size: clamp(24px, 2.8vw, 34px); }
@@ -27,11 +27,15 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--buy); outline-offset: 2px; }
 
 header { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; align-items: end; }
+nav { display: flex; gap: 24px; padding-block: 14px 0 !important; font-size: 16px; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--soft); }
+nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px var(--accent); }
 .years { margin-top: 20px; }
 .result { background: var(--accent); color: #141413; padding: 20px 24px; display: grid; gap: 4px; font-size: 16px; }
 .result strong { font-size: clamp(38px, 5vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 
 .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 20px 32px; align-items: end; padding-block: 0 8px; }
+.heater { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .controls > label { font-size: 15px; color: var(--soft); }
 output { float: right; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 input[type="range"] { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); cursor: pointer; }
@@ -45,9 +49,9 @@ legend { padding: 0; margin-bottom: 6px; font-size: 15px; color: var(--soft); }
 .switch :focus-visible + span { outline: 3px solid var(--buy); outline-offset: 2px; }
 
 .head { display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; align-items: end; }
-#hours-chart { display: block; width: 100%; height: 490px; margin-top: 24px; touch-action: pan-y; }
-#hours-chart text, #day-chart text { fill: var(--soft); font-size: 13px; }
-#hours-chart .name, #day-chart .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
+#hours-chart, #heater-chart { display: block; width: 100%; height: 490px; margin-top: 24px; touch-action: pan-y; }
+#hours-chart text, #heater-chart text, #day-chart text { fill: var(--soft); font-size: 13px; }
+#hours-chart .name, #heater-chart .name, #day-chart .name { fill: var(--ink); font-weight: 600; font-size: 14px; }
 #hours-chart rect { transition: y .45s ease, height .45s ease, opacity .15s; }
 #hours-chart.still rect { transition: none; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; align-items: center; }
@@ -81,6 +85,15 @@ th { font-weight: 600; vertical-align: bottom; }
 .pair { display: flex; gap: 2px; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line); }
 .pair i { width: 24px; border-radius: 4px 4px 0 0; position: relative; }
 
+.costs { display: grid; gap: 18px; margin-top: 26px; }
+.costs div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
+.costs strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.costs i { grid-column: 1 / -1; height: 24px; border-radius: 0 4px 4px 0; background: var(--other); }
+.costs .mine i { background: var(--buy); }
+.controls select { display: block; width: 100%; height: 44px; font: inherit; font-size: 16px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 0; background: var(--bg); color: var(--ink); }
+.controls details { grid-column: 1 / -1; margin: 0; }
+.controls details > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 32px; font-size: 15px; color: var(--soft); }
+.warning { border: 2px solid var(--ink); padding: 14px 18px; max-width: none; }
 .dark { background: #141413; color: #f2f2ee; }
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 64px; }
 ul { margin: 14px 0 0; padding-left: 20px; }
@@ -96,6 +109,7 @@ li + li { margin-top: 8px; }
 }
 @media (max-width: 520px) {
   .controls { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .controls details > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   fieldset .switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .switch span { height: 100%; }
   .seasons { display: flex; }

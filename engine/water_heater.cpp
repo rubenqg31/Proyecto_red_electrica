@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <tuple>
 #include <utility>
@@ -91,6 +92,32 @@ void append_period(HeaterRun& run, const WaterHeater& heater, const HeaterPeriod
     run.temp.push_back(next);
 }
 
+// Runs a thermostat. It stops early, with an incomplete run, as soon as there
+// are more than max_cold cold periods.
+HeaterRun simulate(const WaterHeater& heater, const std::vector<HeaterPeriod>& periods,
+                   double initial_temp, double setpoint, const std::vector<bool>& on,
+                   int max_cold) {
+    HeaterRun run;
+    run.temp.reserve(periods.size() + 1);
+    run.energy.reserve(periods.size());
+    run.temp.push_back(initial_temp);
+    double hours = 0, kept = 1;
+    for (std::size_t t = 0; t < periods.size() && run.cold_periods <= max_cold; ++t) {
+        if (periods[t].hours != hours) {
+            hours = periods[t].hours;
+            kept = kept_share(heater, hours);
+        }
+        const double base = unheated_temp(heater, periods[t], run.temp.back(), kept);
+        double next = base;
+        if (on.empty() || on[t]) {
+            const double hottest = base + heater.power * periods[t].hours / heat_capacity(heater);
+            next = std::max(base, std::min(setpoint, hottest));
+        }
+        append_period(run, heater, periods[t], base, next);
+    }
+    return run;
+}
+
 }  // namespace
 
 void validate(const WaterHeater& h) {
@@ -149,25 +176,7 @@ HeaterRun run_thermostat(const WaterHeater& heater, const std::vector<HeaterPeri
         throw std::invalid_argument("setpoint must not exceed max_temp");
     if (!on.empty() && on.size() != periods.size())
         throw std::invalid_argument("the mask needs one value per period");
-    HeaterRun run;
-    run.temp.reserve(periods.size() + 1);
-    run.energy.reserve(periods.size());
-    run.temp.push_back(initial_temp);
-    double hours = 0, kept = 1;
-    for (std::size_t t = 0; t < periods.size(); ++t) {
-        if (periods[t].hours != hours) {
-            hours = periods[t].hours;
-            kept = kept_share(heater, hours);
-        }
-        const double base = unheated_temp(heater, periods[t], run.temp.back(), kept);
-        double next = base;
-        if (on.empty() || on[t]) {
-            const double hottest = base + heater.power * periods[t].hours / heat_capacity(heater);
-            next = std::max(base, std::min(setpoint, hottest));
-        }
-        append_period(run, heater, periods[t], base, next);
-    }
-    return run;
+    return simulate(heater, periods, initial_temp, setpoint, on, std::numeric_limits<int>::max());
 }
 
 std::vector<bool> timer_mask(const std::vector<int>& clock, const std::vector<Timer>& windows) {
@@ -202,6 +211,11 @@ TimerResult best_timer(const WaterHeater& heater, const std::vector<HeaterPeriod
         throw std::invalid_argument("the clock needs one value per period");
     if (setpoints.empty() || windows < 1 || windows > 2)
         throw std::invalid_argument("a timer needs setpoints and one or two windows");
+    validate(heater);
+    validate_periods(periods);
+    for (double setpoint : setpoints)
+        if (!(setpoint <= heater.max_temp))
+            throw std::invalid_argument("setpoint must not exceed max_temp");
     for (int hour : clock)
         if (hour < 0 || hour > 23) throw std::invalid_argument("clock hours go from 0 to 23");
 
@@ -222,8 +236,11 @@ TimerResult best_timer(const WaterHeater& heater, const std::vector<HeaterPeriod
     bool found = false;
     for (double setpoint : setpoints) {
         for (const std::vector<Timer>& option : options) {
-            HeaterRun run =
-                run_thermostat(heater, periods, setpoint, setpoint, timer_mask(clock, option));
+            const int max_cold =
+                found ? best.run.cold_periods : std::numeric_limits<int>::max();
+            HeaterRun run = simulate(heater, periods, setpoint, setpoint,
+                                     timer_mask(clock, option), max_cold);
+            if (run.cold_periods > max_cold) continue;
             const int below = days_below(run, clock, daily_temp);
             if (!found || std::tuple(run.cold_periods, below, run.cost) <
                               std::tuple(best.run.cold_periods, best.days_below, best.run.cost)) {

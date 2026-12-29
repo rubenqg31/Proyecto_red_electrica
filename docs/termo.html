@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horario del termo eléctrico</title>
+<meta name="claude:search" content="Interactive page in Spanish that finds the best hours to run an electric water heater. The person sets the tank size and the showers, and the page gives a daily timer, a thermostat setting and the yearly saving with Spain's hourly household prices. Black, white and yellow, with an average-day chart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="band" aria-label="Casos"><a href="index.html">Batería industrial</a><a href="termo.html" aria-current="page">Termo eléctrico</a></nav>
+<header class="band">
+  <div class="intro">
+    <h1>¿A qué horas enciendo el termo?</h1>
+    <p>Un termo guarda calor, así que puede calentar el agua cuando la luz es barata. Dinos cómo es el tuyo y a qué hora os ducháis, y buscamos el horario que menos cuesta sin que nadie se quede sin agua caliente.</p>
+  </div>
+  <div class="result" aria-live="polite">
+    <span id="answer-label">El mejor horario, todos los días</span>
+    <strong id="answer">Calculando…</strong>
+    <span id="answer-note">&nbsp;</span>
+  </div>
+</header>
+
+<main>
+<section class="band controls heater" aria-label="Tu termo y tus duchas">
+  <label for="litres">Tamaño del termo <output id="litres-out"></output>
+    <input type="range" id="litres" min="30" max="200" step="10" value="80"></label>
+  <label for="morning">Duchas por la mañana <output id="morning-out"></output>
+    <input type="range" id="morning" min="0" max="4" step="1" value="1"></label>
+  <label for="evening">Duchas por la noche <output id="evening-out"></output>
+    <input type="range" id="evening" min="0" max="4" step="1" value="1"></label>
+  <label for="morning-hour">Hora de la mañana
+    <select id="morning-hour"><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option></select></label>
+  <label for="evening-hour">Hora de la noche
+    <select id="evening-hour"><option>19</option><option>20</option><option selected>21</option><option>22</option><option>23</option></select></label>
+  <label for="year">Precios de
+    <select id="year"><option selected>2026</option><option>2025</option></select></label>
+  <details><summary>Ajustar potencia, termostato y pérdidas</summary><div>
+    <label for="power">Potencia <output id="power-out"></output>
+      <input type="range" id="power" min="1" max="3" step="0.1" value="1.5"></label>
+    <label for="setpoint">Termostato que usas ahora <output id="setpoint-out"></output>
+      <input type="range" id="setpoint" min="60" max="75" step="1" value="65"></label>
+    <label for="shower">Agua por ducha, ya mezclada <output id="shower-out"></output>
+      <input type="range" id="shower" min="20" max="100" step="5" value="40"></label>
+    <label for="loss">Calor que pierde en 24 h <output id="loss-out"></output>
+      <input type="range" id="loss" min="0.4" max="4" step="0.1" value="1.4"></label>
+  </div></details>
+</section>
+
+<section class="band">
+  <p class="warning" id="warning" hidden></p>
+  <h2 id="day-title">Un día medio</h2>
+  <p id="day-text"></p>
+  <div class="legend"><span><i class="buy"></i>Termo encendido</span><span><i class="idle"></i>Termo apagado</span></div>
+  <svg id="heater-chart" tabindex="0" role="img" aria-label="Precio medio de cada hora y temperatura media del agua. Usa las flechas para recorrerlo."></svg>
+  <details><summary>Ver los datos en una tabla</summary>
+    <div class="scroll"><table><thead><tr><th>Hora</th><th>Precio medio (cént./kWh)</th><th>Agua al empezar (°C)</th><th>Termo</th></tr></thead><tbody id="heater-table"></tbody></table></div>
+  </details>
+</section>
+
+<section class="band tint">
+  <h2 id="cost-title">Lo que cuesta al año</h2>
+  <p id="cost-text"></p>
+  <div class="costs" id="costs"></div>
+</section>
+
+<section class="band dark">
+  <div class="cols">
+    <div>
+      <h2>Cómo lo calculamos</h2>
+      <p>Probamos más de tres mil horarios diarios, con uno o dos ratos encendido y el termostato a 60, 65, 70 o 75 °C. Con cada uno simulamos el agua del termo hora a hora con los precios reales de <span class="year-name">2026</span>, y nos quedamos con el más barato que deja agua caliente en todas las duchas.</p>
+      <p>«Cambiando cada día» es lo mínimo posible: el plan perfecto con todos los precios conocidos. Sirve para saber cuánto falta por ganar.</p>
+      <p>El cálculo se hace en tu navegador, con el mismo motor en C++ que la batería. <a href="https://github.com/rubenqg31/Proyecto_red_electrica">Ver el código en GitHub</a>.</p>
+    </div>
+    <div>
+      <h2>Hasta dónde vale</h2>
+      <ul>
+        <li>Sirve si pagas la luz por horas (tarifa PVPC). Con precio fijo, el horario no cambia lo que pagas por kWh.</li>
+        <li>Cada día el agua llega al menos a 60 °C, para evitar la legionela. No bajes de ahí para ahorrar más.</li>
+        <li>A 60 °C o más el agua quema: mézclala siempre con fría.</li>
+        <li>Suponemos que toda el agua del termo está a la misma temperatura, que entra a 15 °C y que la habitación está a 20 °C. En un termo real el agua caliente se queda arriba, y suele durar algo más.</li>
+        <li>Las pérdidas de calor son una estimación por tamaño. Si las sabes, por la ficha técnica, ponlas en los ajustes.</li>
+        <li>Precios PVPC publicados por <a href="https://www.esios.ree.es">Red Eléctrica</a>, con el IVA y el impuesto eléctrico de cada fecha. <span id="data-range"></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<div id="tip" role="status" hidden></div>
+<script src="common.js"></script>
+<script src="heater.js"></script>
+</body>
+</html>
