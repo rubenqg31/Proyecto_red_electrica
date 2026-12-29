@@ -41,9 +41,17 @@ Además de útil, tiene que poder defenderse en una entrevista: lo que cuenta es
 - `home`: casa con placas y batería, y el tope de compensación de cada factura.
 - `strategy`: opera un día entero sin conocer sus precios. La previsión solo recibe los días anteriores.
 - `tests/engine_tests.cpp`: las pruebas. `tools/battery_year.cpp`: beneficio de una batería con un fichero de precios.
-- Web (pendiente): HTML y JavaScript. El motor se compila a WebAssembly con Emscripten y todo corre en el navegador, con GitHub Pages.
 
 Compilar y probar: `cmake -S . -B build && cmake --build build && ./build/engine_tests`
+
+## Web (`docs/`)
+
+- HTML, CSS y JavaScript sin librerías. Se publica con GitHub Pages desde la carpeta `docs/` de `main`.
+- `web/battery_api.cpp` es la puerta entre el motor y JavaScript: una sola función, `plan_battery`.
+- `web/build.sh` compila el motor a WebAssembly y genera `docs/engine.js`. Hay que volver a ejecutarlo si cambia algo en `engine/`; `engine.js` no se edita a mano.
+- `docs/worker.js` ejecuta el motor en segundo plano, siempre para 1 MW. `docs/app.js` multiplica por la potencia y dibuja.
+- `docs/prices-2025.json` sale de `tools/fetch_prices.py`.
+- Probar en local: `python3 -m http.server -d docs` y abrir http://localhost:8000. Abrir `index.html` con doble clic no funciona.
 
 ## Los otros dos casos
 
@@ -83,7 +91,7 @@ Casa (η = 0,85):
 ## Datos de 2025
 
 - Mercado (OMIE), un fichero por día: `https://www.omie.es/es/file-download?parents=marginalpdbc&filename=marginalpdbc_AAAAMMDD.1`. Columnas: año, mes, día, periodo, Portugal, España.
-- Algunos días la versión buena acaba en `.2` (30 de octubre y 27 de noviembre); con `.1` llega una página HTML.
+- Cuando un día se vuelve a publicar solo se puede descargar la última versión (`.3` el 30 de octubre y `.2` el 27 de noviembre); las otras dan error 404. `tools/fetch_prices.py` ya lo tiene en cuenta.
 - 24 periodos por día hasta el 30 de septiembre y 96 desde el 1 de octubre. 23 el 30 de marzo y 100 el 26 de octubre.
 - PVPC: `https://api.esios.ree.es/archives/70/download_json?date=AAAA-MM-DD`, campo `PCB`, en €/MWh y sin impuestos. Si se piden muchos días seguidos, la web bloquea las descargas: hay que ir despacio.
 
@@ -105,8 +113,9 @@ Para comparar resultados, no para copiarlos en las pruebas.
 ## Estado (29 de diciembre de 2026)
 
 - [x] Motor en C++: batería, óptimo, termo, casa y estrategia, con pruebas
-- [ ] Precios de 2025 guardados en el repositorio en un formato que lea la web
-- [ ] Web de la batería industrial: primera publicación
+- [x] Precios de 2025 en `docs/prices-2025.json`
+- [x] Web de la batería industrial, hecha
+- [ ] Activar GitHub Pages: primera publicación
 - [ ] Web del termo: segunda publicación
 - [ ] Web de la casa con placas: tercera publicación
 - [ ] Comparar el termo con una semana medida en uno real

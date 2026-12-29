@@ -9,8 +9,8 @@ it make or save? One C++ engine answers that question for three cases:
   having a cold shower.
 - **Home with solar panels**: whether a battery pays off. The answer can be no.
 
-The web page is the next step. The engine will run in the browser, compiled to
-WebAssembly.
+The page in `docs/` covers the industrial battery so far. The engine runs in the
+browser, compiled to WebAssembly.
 
 ## Build and test
 
@@ -21,6 +21,13 @@ cmake -S . -B build
 cmake --build build
 ./build/engine_tests
 ```
+
+To see the page, run `python3 -m http.server -d docs` and open
+http://localhost:8000. After changing the engine, run `web/build.sh`, which needs
+[Emscripten](https://emscripten.org), to update `docs/engine.js`.
+
+Prices come from [OMIE](https://www.omie.es), the market operator:
+`python3 tools/fetch_prices.py 2025 docs/prices-2025.json`.
 
 ## How it works
 
