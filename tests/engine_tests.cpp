@@ -170,6 +170,7 @@ void heater_plans() {
 
     // A week with two showers a day and a clear cheap valley.
     std::vector<HeaterPeriod> week;
+    std::vector<int> clock;
     const double shower = shower_energy(40, 38, 15);
     for (int t = 0; t < 7 * 24; ++t) {
         const int hour = t % 24;
@@ -179,10 +180,12 @@ void heater_plans() {
             p.min_start_temp = 40 + shower / heat_capacity(tank);
         }
         week.push_back(p);
+        clock.push_back(hour);
     }
     const HeaterRun best = plan_heater(tank, week, 65, 65);
     const HeaterRun thermostat = run_thermostat(tank, week, 65, 65);
-    const TimerResult timer = best_timer(tank, week, 65, 65);
+    const TimerResult timer = best_timer(tank, week, clock, 1, {65}, 60);
+    check(timer.days_below == 0, "the best timer gets to 60 C every day");
     check(best.cold_periods == 0 && thermostat.cold_periods == 0 && timer.run.cold_periods == 0,
           "nobody has a cold shower");
     check(best.cost < timer.run.cost && timer.run.cost < thermostat.cost,
@@ -207,9 +210,37 @@ void heater_plans() {
     std::vector<HeaterPeriod> rushed{{0.1, 1}, {0.1, 1, shower, 60}};
     check(plan_heater(tank, rushed, 15, 15).cold_periods == 1, "impossible comfort is reported");
 
-    const std::vector<bool> mask = timer_mask(week, {22, 4});
+    const std::vector<bool> mask = timer_mask(clock, {{22, 4}});
     check(mask[22] && mask[23] && mask[0] && mask[1] && !mask[2] && !mask[21],
           "a timer can cross midnight");
+
+    // More freedom can never cost more, except for the heat left at the end.
+    const auto net = [](const HeaterRun& run) {
+        return run.cost - 0.22 * heat_capacity(tank) * (run.temp.back() - 65);
+    };
+    const TimerResult hotter = best_timer(tank, week, clock, 1, {65, 70, 75}, 60);
+    check(hotter.run.cost <= timer.run.cost, "choosing the setpoint does not cost more");
+    const TimerResult two = best_timer(tank, week, clock, 2, {65}, 60);
+    const std::vector<bool> both = timer_mask(clock, two.windows);
+    bool only_when_on = true;
+    for (std::size_t t = 0; t < week.size(); ++t)
+        only_when_on = only_when_on && (both[t] || std::abs(two.run.energy[t]) < 1e-9);
+    check(two.windows.size() == 2 && only_when_on && two.run.cold_periods == 0,
+          "with two windows it only heats inside them");
+    check(best.cost <= net(two.run) + 0.01, "the plan is not worse than two windows");
+
+    // Three days, the second one of 23 h. Only the last one never gets to 60.
+    std::vector<int> days;
+    for (int d = 0; d < 3; ++d)
+        for (int h = 0; h < 24; ++h)
+            if (d != 1 || h != 2) days.push_back(h);
+    HeaterRun warm;
+    warm.temp.assign(days.size() + 1, 50.0);
+    warm.temp[24] = 60;  // end of the last hour of the first day
+    warm.temp[25] = 61;  // end of the first hour of the second day
+    check(days_below(warm, days, 60) == 1 && days_below(warm, days, 61) == 2 &&
+              days_below(warm, days, 62) == 3 && days_below(warm, days, 50) == 0,
+          "days that never get to a temperature");
 }
 
 void homes() {
@@ -230,6 +261,36 @@ void homes() {
     std::vector<HomePeriod> market;
     for (double p : {10.0, 60.0, 40.0, 120.0, 30.0}) market.push_back({p, p, 0, 0, 1});
     near(-plan_home(unlimited, market).cost, 121.1765, 1e-4, "an empty home is just a battery");
+
+    // The default rule, by hand. 3 kWh of surplus, then 1 and 4 kWh needed.
+    const std::vector<HomePeriod> sunny{
+        {0.18, 0.05, 1, 4, 1}, {0.10, 0.05, 1, 0, 1}, {0.30, 0.05, 4, 0, 1}};
+    const HomeRun rule = run_self_consumption(small, sunny);
+    near(rule.charge[1], 2.55, 1e-9, "the rule stores the whole surplus");
+    near(rule.grid[0], 0, 1e-9, "and exports nothing");
+    near(rule.charge[2], 1.55, 1e-9, "it gives energy back at once, however cheap the grid is");
+    near(rule.cost, (4 - 1.55) * 0.30, 1e-9, "and imports what is missing");
+    const HomeRun weak = run_self_consumption({5, 2, 0.85}, sunny);
+    near(weak.grid[0], -1, 1e-9, "surplus beyond the power is exported");
+    near(weak.grid[2], 4 - 0.7, 1e-9, "the charge left covers part of the load");
+    near(run_self_consumption({1, 5, 0.85}, sunny).grid[0], -(3 - 1 / 0.85), 1e-9,
+         "surplus beyond the capacity is exported");
+    check(plan_home(small, sunny).cost < rule.cost - 1e-6, "the plan waits for the dear hour");
+
+    // Pseudo-random homes: the plan can never cost more than the rule.
+    unsigned seed = 7;
+    const auto draw = [&] { return (seed = seed * 1103515245u + 12345u) / 4294967296.0; };
+    bool never_worse = true;
+    for (int i = 0; i < 50; ++i) {
+        std::vector<HomePeriod> home;
+        for (int t = 0; t < 48; ++t) {
+            const double buy = 0.05 + 0.3 * draw();
+            home.push_back({buy, buy * draw(), draw(), 3 * draw() * (t % 24 > 8), 1});
+        }
+        never_worse &= plan_home({5, 2, 0.85}, home).cost <=
+                       run_self_consumption({5, 2, 0.85}, home).cost + 1e-3;
+    }
+    check(never_worse, "the plan is never dearer than the rule");
 
     // Bill 0 exports 0.10 and imports nothing; bill 1 imports 0.36.
     const std::vector<HomePeriod> months{{0.18, 0.05, 0, 2, 1}, {0.18, 0.05, 2, 0, 1}};

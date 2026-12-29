@@ -19,10 +19,14 @@
     </div>
     <p>Compra electricidad cuando es barata, la guarda y la vende cuando es cara. Elige su tamaño y mira qué habría hecho cada hora del año con los precios reales del mercado.</p>
   </div>
-  <div class="result" aria-live="polite">
+  <div class="device battery">
+    <div class="level" id="level"></div>
+    <div class="result" aria-live="polite">
     <span id="result-label">Ganancia</span>
     <strong id="profit">Calculando…</strong>
     <span id="profit-note">&nbsp;</span>
+    </div>
+    <div class="now"><button type="button" id="play" aria-label="Pausar la animación">❚❚</button><span id="now">&nbsp;</span></div>
   </div>
 </header>
 
@@ -115,6 +119,7 @@
 </section>
 </main>
 <div id="tip" role="status" hidden></div>
+<script src="common.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

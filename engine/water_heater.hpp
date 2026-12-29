@@ -32,6 +32,9 @@ double loss_coefficient(double kwh_per_day, double degrees);
 // Heat used by a shower: litres of mixed water at use_temp.
 double shower_energy(double litres, double use_temp, double cold_water);
 
+// Share of the difference with the ambient that is left after some hours.
+double kept_share(const WaterHeater& heater, double hours);
+
 // Temperature after the draw and the losses of a period, before any heating.
 //
 // Order within a period: showers, losses, heating. The water has one uniform
@@ -39,6 +42,10 @@ double shower_energy(double litres, double use_temp, double cold_water);
 // losses are slightly underestimated (about 0.7 % of the heat for an 80 L tank
 // and 1 h periods), and a shower cannot use the heat of its own period.
 double unheated_temp(const WaterHeater& heater, const HeaterPeriod& period, double temp);
+
+// The same, when kept_share(heater, period.hours) is already known.
+double unheated_temp(const WaterHeater& heater, const HeaterPeriod& period, double temp,
+                     double kept);
 
 struct HeaterRun {
     std::vector<double> temp;    // one more value than periods
@@ -66,17 +73,27 @@ struct Timer {
     int length; // 1..24
 };
 
-// Power-on mask of a timer. The first period starts at 00:00, and every day
-// must last 24 h: with clock changes, plan each stretch of the year separately.
-std::vector<bool> timer_mask(const std::vector<HeaterPeriod>& periods, const Timer& timer);
+// Power-on mask of a timer with one or more windows. clock[t] is the clock hour
+// (0..23) in which period t starts, so days of 23 and 25 h need no special care.
+std::vector<bool> timer_mask(const std::vector<int>& clock, const std::vector<Timer>& windows);
+
+// Days in which the water never gets to temp. Water that stays below 60 C for
+// long can grow legionella. A day starts whenever the clock hour goes down.
+int days_below(const HeaterRun& run, const std::vector<int>& clock, double temp);
 
 struct TimerResult {
-    Timer timer;
+    std::vector<Timer> windows;
+    double setpoint = 0;
+    int days_below = 0;  // days that never get to daily_temp
     HeaterRun run;
 };
 
-// Best single daily window, by trying all of them. It minimises cold periods
-// first and cost second. The final temperature can differ between timers, so
-// use many days, or the leftover heat will distort the comparison.
+// Best daily timer, by trying them all: with one window of any length, or with
+// two windows of up to four hours each. The thermostat may be set to any of the
+// setpoints, and the run starts at the setpoint. A timer avoids cold periods
+// first, then days below daily_temp, and then it minimises cost.
+// The final temperature can differ between timers, so use many days, or the
+// leftover heat will distort the comparison.
 TimerResult best_timer(const WaterHeater& heater, const std::vector<HeaterPeriod>& periods,
-                       double initial_temp, double setpoint);
+                       const std::vector<int>& clock, int windows,
+                       const std::vector<double>& setpoints, double daily_temp);

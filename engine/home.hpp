@@ -25,6 +25,12 @@ double settle(const HomePeriod& period, double grid);
 
 HomeRun run_without_battery(const std::vector<HomePeriod>& periods);
 
+// What a home battery does by default: it stores any surplus and gives it back
+// as soon as the home needs it. It looks at no price and never trades with the
+// grid, so it needs no forecast.
+HomeRun run_self_consumption(const Battery& battery, const std::vector<HomePeriod>& periods,
+                             double initial_charge = 0);
+
 // Cheapest use of the battery with prices, load and sunshine all known, so it
 // is an upper bound on the real saving. The battery may charge from the grid
 // and may export.

@@ -1,25 +1,5 @@
 "use strict";
 {
-  const $ = (id) => document.getElementById(id);
-  const SVG = "http://www.w3.org/2000/svg";
-  const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
-                  "septiembre", "octubre", "noviembre", "diciembre"];
-
-  const number = (value, digits = 0) => {
-    const text = value.toLocaleString("es-ES", {
-      minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: "always",
-    });
-    return /^-[0,]+$/.test(text) ? text.slice(1) : text;
-  };
-  const money = (value) => number(value) + " €";
-  const rounded = (value) => money(Math.round(value / 100) * 100);
-  const element = (tag, text, className) => {
-    const node = document.createElement(tag);
-    if (text !== undefined) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-  };
-
   // ---- State -------------------------------------------------------------
 
   let days = [];        // days[d].periods[i] = {t, price, hours, clock}
@@ -40,14 +20,6 @@
 
   // ---- Data --------------------------------------------------------------
 
-  // Clock time at which a period starts. On the two days when clocks change,
-  // it is not the time elapsed since midnight.
-  function clockTime(elapsed, dayHours) {
-    if (dayHours === 23 && elapsed >= 2) return elapsed + 1;
-    if (dayHours === 25 && elapsed >= 3) return elapsed - 1;
-    return elapsed;
-  }
-
   function readDays(prices, ofYear) {
     let t = 0;
     return prices.map((list, d) => {
@@ -67,8 +39,6 @@
   // Value of a date input for a day. toISOString would change the time zone.
   const isoDate = (d) => [year, days[d].month + 1, days[d].date.getDate()]
     .map((part) => String(part).padStart(2, "0")).join("-");
-  const hourName = (clock) =>
-    `${String(Math.floor(clock)).padStart(2, "0")}:${String(Math.round((clock % 1) * 60)).padStart(2, "0")}`;
 
   // Money of each day for a 1 MW battery.
   const dailyMoney = (run) =>
@@ -252,12 +222,20 @@
       `con ${number(power)} MW y ${number(power * duration)} MWh de capacidad`;
   }
 
-  const svg = (tag, attributes, text) => {
-    const node = document.createElementNS(SVG, tag);
-    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-    if (text !== undefined) node.textContent = text;
-    return node;
-  };
+  // Moves the battery of the header through the selected day, hour by hour.
+  function playDay(day, run) {
+    const { duration } = settings(), name = dayName(selected, { day: "numeric", month: "long" });
+    const perHour = Math.round(1 / day.periods[0].hours), frames = [];
+    for (let i = 0; i < day.periods.length; i += perHour) {
+      const hour = day.periods.slice(i, i + perHour);
+      const energy = total(hour.map((p) => run.energy[p.t]));
+      const action = Math.abs(energy) < 1e-6 ? "espera" : energy > 0 ? "compra" : "vende";
+      const price = total(hour.map((p) => p.price)) / hour.length;
+      frames.push({ level: run.charge[hour[hour.length - 1].t + 1] / duration,
+                    text: `${name}, ${hourName(hour[0].clock)} · ${action} a ${number(price)} €/MWh`.replace("espera a", "espera, con la luz a") });
+    }
+    headerDay.play(frames);
+  }
 
   let dayScale = null;
 
@@ -329,6 +307,7 @@
       : `Ese día sale a ${money(gain)}: ${run.charge[first + count] > run.charge[first] + 1e-6
           ? "compra energía que venderá más adelante." : "las previsiones fallaron."}`;
     $("date").value = isoDate(selected);
+    playDay(day, run);
     $("prev").disabled = selected === 0;
     $("next").disabled = selected === days.length - 1;
     $("day-table").replaceChildren(...day.periods.map((p) => {
@@ -396,16 +375,6 @@
   }
 
   // ---- Events ------------------------------------------------------------
-
-  const tip = $("tip");
-  function showTip(text, x, y) {
-    tip.textContent = text;
-    tip.hidden = false;
-    const box = tip.getBoundingClientRect();
-    tip.style.left = `${Math.max(8, Math.min(innerWidth - box.width - 8, x + 14))}px`;
-    tip.style.top = `${y - box.height - 14 > 8 ? y - box.height - 14 : y + 18}px`;
-  }
-  const hideTip = () => { tip.hidden = true; };
 
   function select(d) {
     if (!result) return;
