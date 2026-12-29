@@ -131,9 +131,15 @@
     const text = timer.windows.map(hourRange).join(" y ");
     const saving = yearly(result.thermostat.cost - timer.cost);
     const always = timer.windows[0][1] === 24;
-    $("answer").textContent = always ? "Siempre encendido" : text[0].toUpperCase() + text.slice(1);
-    $("answer-note").textContent = `con el termostato a ${timer.setpoint} °C. ` +
-      (saving > 0 ? `Ahorras unos ${money(saving)} al año.` : "No ahorras frente a lo que haces ahora.");
+    if (timer.cold > 0) {
+      // Whoever gets cold water also spends less, so no saving is shown.
+      $("answer").textContent = "Se queda corto";
+      $("answer-note").textContent = "Ese termo no da agua caliente para todas las duchas.";
+    } else {
+      $("answer").textContent = always ? "Siempre encendido" : text[0].toUpperCase() + text.slice(1);
+      $("answer-note").textContent = `con el termostato a ${timer.setpoint} °C. ` +
+        (saving > 0 ? `Ahorras unos ${money(saving)} al año.` : "No ahorras frente a lo que haces ahora.");
+    }
 
     const warning = $("warning");
     const small = result.thermostat.cold > 0 && timer.cold > 0;
@@ -213,7 +219,7 @@
       return row;
     }));
     const left = yearly(timer.cost - plan.cost);
-    $("cost-title").textContent = `De ${money(yearly(thermostat.cost))} a ${money(yearly(timer.cost))} al año`;
+    $("cost-title").textContent = timer.cold > 0 ? "Lo que cuesta al año" : `De ${money(yearly(thermostat.cost))} a ${money(yearly(timer.cost))} al año`;
     $("cost-text").textContent = timer.cold > 0 || plan.cold > 0
       ? "Los costes no son comparables del todo, porque falta agua caliente en algunas duchas."
       : `Es solo lo que gasta el termo. Cambiar el horario cada día, según los precios, ahorraría como mucho ${money(left)} más.`;
