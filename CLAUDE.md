@@ -6,7 +6,7 @@ Una web pública y útil que responda cuándo conviene cargar algo que guarda en
 
 | Caso | Pregunta de la web |
 | --- | --- |
-| Batería industrial | ¿Cuánto habría ganado en España en 2025, y cuánto se pierde por no conocer los precios futuros? |
+| Batería industrial | ¿Cuánto habría ganado en España en 2026 (o en 2025), y cuánto se pierde por no conocer los precios futuros? |
 | Termo eléctrico | ¿A qué horas lo enciendo, según mis litros y mis duchas, y cuánto ahorro? |
 | Casa con placas | ¿Me compensa una batería? La respuesta puede ser «no». |
 
@@ -50,7 +50,7 @@ Compilar y probar: `cmake -S . -B build && cmake --build build && ./build/engine
 - `web/battery_api.cpp` es la puerta entre el motor y JavaScript: una sola función, `plan_battery`.
 - `web/build.sh` compila el motor a WebAssembly y genera `docs/engine.js`. Hay que volver a ejecutarlo si cambia algo en `engine/`; `engine.js` no se edita a mano.
 - `docs/worker.js` ejecuta el motor en segundo plano, siempre para 1 MW. `docs/app.js` multiplica por la potencia y dibuja.
-- `docs/prices-2025.json` sale de `tools/fetch_prices.py`.
+- `docs/prices-2026.json` (el que sale por defecto) y `docs/prices-2025.json` salen de `tools/fetch_prices.py`. El de 2026 llega hasta el 30 de diciembre: hay que volver a descargarlo cuando acabe el año.
 - Probar en local: `python3 -m http.server -d docs` y abrir http://localhost:8000. Abrir `index.html` con doble clic no funciona.
 
 ## Los otros dos casos
@@ -88,18 +88,18 @@ Casa (η = 0,85):
 - Sobra 1 kWh a mediodía y falta 1 kWh por la noche; comprar a 18 y vender a 5 cént./kWh: guardarlo ahorra 10,3 cént. Con η = 0,2: ahorro 0.
 - Sin consumo ni placas, y comprando y vendiendo al mismo precio 10, 60, 40, 120, 30: 121,18 €, igual que la batería sola.
 
-## Datos de 2025
+## Datos
 
 - Mercado (OMIE), un fichero por día: `https://www.omie.es/es/file-download?parents=marginalpdbc&filename=marginalpdbc_AAAAMMDD.1`. Columnas: año, mes, día, periodo, Portugal, España.
 - Cuando un día se vuelve a publicar solo se puede descargar la última versión (`.3` el 30 de octubre y `.2` el 27 de noviembre); las otras dan error 404. `tools/fetch_prices.py` ya lo tiene en cuenta.
-- 24 periodos por día hasta el 30 de septiembre y 96 desde el 1 de octubre. 23 el 30 de marzo y 100 el 26 de octubre.
-- PVPC: `https://api.esios.ree.es/archives/70/download_json?date=AAAA-MM-DD`, campo `PCB`, en €/MWh y sin impuestos. Si se piden muchos días seguidos, la web bloquea las descargas: hay que ir despacio.
+- 24 periodos por día hasta el 30 de septiembre de 2025 y 96 desde el 1 de octubre. En los cambios de hora, 23 o 92 en marzo y 100 en octubre.
+- PVPC: `https://api.esios.ree.es/archives/70/download_json?date=AAAA-MM-DD`, campo `PCB`, en €/MWh y sin impuestos. Si se piden muchos días seguidos, la web bloquea las descargas (error 403): `tools/fetch_pvpc.py` va despacio y continúa donde se quedó. Desde la nube de Claude bloquea incluso yendo despacio. Permite peticiones desde el navegador (CORS).
 
 ## Referencias para contrastar
 
 Para comparar resultados, no para copiarlos en las pruebas.
 
-- Batería de 1 MW y 4 MWh, η = 0,85, precios de 2025 conocidos: 123.562 € con `optimizer`; un programa lineal independiente da un máximo de 123.602 €. Sin conocer los precios (`strategy`, media de los 7 días anteriores): unos 113.700 €. Modo Energy cita unos 130.000 € por MW.
+- Batería de 1 MW y 4 MWh, η = 0,85, precios de 2025 conocidos: 123.562 € con `optimizer`; un programa lineal independiente da un máximo de 123.602 €. Sin conocer los precios (`strategy`, media de los 7 días anteriores): unos 113.700 €. Con los de 2026 hasta el 30 de diciembre: 173.806 € y unos 162.400 €. Modo Energy cita unos 130.000 € por MW.
 - Termo de 80 L, 1,5 kW, dos duchas al día: el plan óptimo ahorra unos 100–120 €/año frente a un termostato a 65 °C, con impuestos. Un temporizador fijo bien elegido consigue casi todo ese ahorro.
 
 ## Trampas
@@ -113,7 +113,8 @@ Para comparar resultados, no para copiarlos en las pruebas.
 ## Estado (29 de diciembre de 2026)
 
 - [x] Motor en C++: batería, óptimo, termo, casa y estrategia, con pruebas
-- [x] Precios de 2025 en `docs/prices-2025.json`
+- [x] Precios del mercado de 2025 y 2026 en `docs/`
+- [ ] Precios PVPC de 2025 y 2026, para el termo y la casa
 - [x] Web de la batería industrial, hecha
 - [ ] Activar GitHub Pages: primera publicación
 - [ ] Web del termo: segunda publicación

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Batería y mercado eléctrico</title>
-<meta name="claude:search" content="Interactive page in Spanish about a grid battery trading in Spain's 2025 day-ahead electricity market. Sliders set power, duration and efficiency; a year heat map shows every hour in which the battery buys or sells, and a day chart shows prices and charge. Black, white and yellow energy arbitrage simulator.">
+<meta name="claude:search" content="Interactive page in Spanish about a grid battery trading in Spain's day-ahead electricity market in 2025 or 2026. Sliders set power, duration and efficiency; one chart shows the average hours in which the battery buys and sells, by season, and another shows the prices and charge of any day. Black, white and yellow energy arbitrage simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -12,11 +12,15 @@
 <body>
 <header class="band">
   <div class="intro">
-    <h1>¿Cuánto habría ganado una batería en España en 2025?</h1>
+    <h1>¿Cuánto habría ganado una batería en España en <span class="year">2026</span>?</h1>
+    <div class="switch years" role="group" aria-label="Año">
+      <label><input type="radio" name="year" id="year-2026" value="2026" checked><span>2026</span></label>
+      <label><input type="radio" name="year" id="year-2025" value="2025"><span>2025</span></label>
+    </div>
     <p>Compra electricidad cuando es barata, la guarda y la vende cuando es cara. Elige su tamaño y mira qué habría hecho cada hora del año con los precios reales del mercado.</p>
   </div>
   <div class="result" aria-live="polite">
-    <span id="result-label">Ganancia en 2025</span>
+    <span id="result-label">Ganancia</span>
     <strong id="profit">Calculando…</strong>
     <span id="profit-note">&nbsp;</span>
   </div>
@@ -41,24 +45,20 @@
 
 <section class="band" id="year">
   <div class="head">
-    <h2 id="year-title">Cada hora del año</h2>
-    <div class="switch">
-      <label><input type="radio" name="view" id="view-action" value="action" checked><span>Qué hace</span></label>
-      <label><input type="radio" name="view" id="view-price" value="price"><span>Precio</span></label>
+    <h2 id="year-title">Qué hace a cada hora</h2>
+    <div class="switch seasons" role="group" aria-label="Época del año">
+      <label><input type="radio" name="season" id="season-year" value="year" checked><span>Todo el año</span></label>
+      <label><input type="radio" name="season" id="season-winter" value="winter"><span>Invierno</span></label>
+      <label><input type="radio" name="season" id="season-spring" value="spring"><span>Primavera</span></label>
+      <label><input type="radio" name="season" id="season-summer" value="summer"><span>Verano</span></label>
+      <label><input type="radio" name="season" id="season-autumn" value="autumn"><span>Otoño</span></label>
     </div>
   </div>
-  <div class="map">
-    <div class="hours" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
-    <div class="plot">
-      <canvas id="heat" width="365" height="96" role="img" aria-label="Mapa de 365 días por 24 horas. Los mismos datos están en el detalle de cada día."></canvas>
-      <div id="marker"></div>
-    </div>
-    <div class="months" id="map-months" aria-hidden="true"></div>
-  </div>
-  <div class="foot">
-    <div class="legend" id="map-legend"></div>
-    <p>Pulsa un día para verlo en detalle.</p>
-  </div>
+  <p>Un día medio, hora a hora. Cuanto más larga es la barra, más energía compra o vende a esa hora. Si a una hora casi no hay barra, lo normal es que espere.</p>
+  <svg id="hours-chart" tabindex="0" role="img" aria-label="Media de compra, venta y precio en cada hora del día. Usa las flechas para recorrerlo."></svg>
+  <details><summary>Ver las medias en una tabla</summary>
+    <div class="scroll"><table><thead><tr><th>Hora</th><th>Precio medio (€/MWh)</th><th>Compra (% del máximo)</th><th>Vende (% del máximo)</th></tr></thead><tbody id="hours-table"></tbody></table></div>
+  </details>
   <dl class="figures" id="figures"></dl>
 </section>
 
@@ -67,7 +67,7 @@
     <h2 id="day-title">Un día</h2>
     <div class="nav">
       <button type="button" id="prev" aria-label="Día anterior">←</button>
-      <input type="date" id="date" min="2025-01-01" max="2025-12-31" aria-label="Elegir día">
+      <input type="date" id="date" aria-label="Elegir día">
       <button type="button" id="next" aria-label="Día siguiente">→</button>
       <button type="button" id="best">El mejor día</button>
       <button type="button" id="worst">El peor día</button>
@@ -108,7 +108,7 @@
         <li>Conocer todos los precios es imposible: ese resultado es el máximo, no una promesa.</li>
         <li>Supone que la batería no cambia el precio. Con muchas baterías a la vez dejaría de ser cierto.</li>
         <li>Solo cuenta el mercado diario. Las baterías reales también cobran por otros servicios a la red.</li>
-        <li>Precios de España del mercado diario de 2025, publicados por <a href="https://www.omie.es">OMIE</a>: cada hora hasta septiembre y cada 15 minutos desde octubre.</li>
+        <li>Precios de España del mercado diario, publicados por <a href="https://www.omie.es">OMIE</a>. <span id="data-range"></span> Son precios por hora hasta septiembre de 2025 y cada 15 minutos desde octubre.</li>
       </ul>
     </div>
   </div>
