@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Una web pública y útil que responda cuándo conviene cargar algo que guarda energía, y cuánto dinero supone. Un solo motor en C++ (`optimo`) y tres casos:
+Una web pública y útil que responda cuándo conviene cargar algo que guarda energía, y cuánto dinero supone. Un solo motor en C++ (`optimizer`) y tres casos:
 
 | Caso | Pregunta de la web |
 | --- | --- |
@@ -14,7 +14,8 @@ Además de útil, tiene que poder defenderse en una entrevista: lo que cuenta es
 
 ## Cómo trabajar conmigo
 
-- El modelo y los algoritmos (`bateria`, `optimo`, `estrategia`) los escribo yo. No escribas código, ni esqueletos, salvo que te lo pida: dame pistas, preguntas y revisión.
+- El objetivo es una página web útil y bien hecha. El código lo escribe Claude, también el motor (cambio del 29 de diciembre de 2026).
+- Ve por tandas: primero el motor, después la web.
 - Mi nivel de C++ es intermedio.
 - Sé crítico: prefiero que encuentres un fallo a que me des la razón.
 - Primero la intuición, después la matemática con hipótesis explícitas.
@@ -23,7 +24,7 @@ Además de útil, tiene que poder defenderse en una entrevista: lo que cuenta es
 
 ## Modelo de la batería
 
-- S: capacidad (MWh). P: potencia máxima (MW). dt: duración del periodo (h). η: rendimiento de un ciclo completo, aplicado solo al cargar.
+- S: capacidad (MWh). P: potencia máxima (MW). dt: duración del periodo (h); va con cada periodo y no con la batería, porque en 2025 cambia de 1 h a 15 min. η: rendimiento de un ciclo completo, aplicado solo al cargar.
 - x es siempre la energía intercambiada con la red en el periodo (MWh, x ≥ 0).
 - Comprar x MWh cuesta precio · x y la carga sube x · η. Vender x MWh ingresa precio · x y la carga baja x.
 - La carga está siempre entre 0 y S. La energía intercambiada con la red por periodo no supera P · dt.
@@ -31,17 +32,20 @@ Además de útil, tiene que poder defenderse en una entrevista: lo que cuenta es
 - La batería empieza vacía y la energía que sobra al final vale 0.
 - Supuestos: la batería no altera el precio; se ignoran peajes, impuestos y otros mercados.
 
-## Piezas en C++
+## Piezas en C++ (`engine/`)
 
-- `bateria`: dada la carga, una acción y el precio, devuelve la carga nueva y el dinero, y dice si la acción es posible. No decide nada.
-- `optimo`: programación dinámica del último periodo al primero, con todos los precios conocidos. Usa `bateria`. No debería depender de que lo que carga sea una batería, porque después servirá también para el termo y la casa.
-- `estrategia` (más adelante): decide sin ver precios futuros. Usa la misma `bateria`.
-- `termo` y `casa` (más adelante): los otros dos casos. `casa` usa `bateria`.
-- Web: HTML y JavaScript. El motor se compila a WebAssembly con Emscripten y todo corre en el navegador, con GitHub Pages. La web la puede hacer Claude, explicándome cómo se conecta.
+- `battery`: `step` aplica una acción y devuelve la carga nueva, el dinero y si era posible. No decide nada.
+- `storage_model`: lo que `optimizer` necesita saber de algo que guarda energía. La decisión es siempre el estado al final del periodo.
+- `optimizer`: programación dinámica del último periodo al primero, con todos los precios conocidos. No sabe si planifica una batería, un termo o una casa.
+- `water_heater`: el termo, con el plan óptimo, un termostato y el mejor temporizador fijo para comparar.
+- `home`: casa con placas y batería, y el tope de compensación de cada factura.
+- `strategy`: opera un día entero sin conocer sus precios. La previsión solo recibe los días anteriores.
+- `tests/engine_tests.cpp`: las pruebas. `tools/battery_year.cpp`: beneficio de una batería con un fichero de precios.
+- Web (pendiente): HTML y JavaScript. El motor se compila a WebAssembly con Emscripten y todo corre en el navegador, con GitHub Pages.
+
+Compilar y probar: `cmake -S . -B build && cmake --build build && ./build/engine_tests`
 
 ## Los otros dos casos
-
-No los empieces antes de tiempo; están aquí para que se entienda hacia dónde va el motor.
 
 **Termo.** Guarda calor. No puede vender.
 
@@ -49,7 +53,8 @@ No los empieces antes de tiempo; están aquí para que se entienda hacia dónde 
 - Se enfría hacia la temperatura ambiente Ta: T pasa a Ta + (T − Ta) · e^(−UA · dt / C), con UA en kWh/(h·°C).
 - Calentar gasta x kWh, sube T en x / C y cuesta precio · x. Límites: la potencia de la resistencia y la temperatura máxima.
 - Cada ducha resta energía a una hora fija, y el agua tiene que seguir bastante caliente.
-- El precio PVPC de mañana se publica la tarde anterior, así que usar `optimo` con los precios de mañana no es hacer trampa. La batería industrial oferta antes de conocer el precio y por eso necesita `estrategia`.
+- Orden dentro de un periodo: ducha, enfriamiento, calentamiento. El calor de un periodo no se enfría hasta el siguiente.
+- El precio PVPC de mañana se publica la tarde anterior, así que usar `optimizer` con los precios de mañana no es hacer trampa. La batería industrial oferta antes de conocer el precio y por eso necesita `strategy`.
 
 **Casa con placas.** Batería, consumo y producción solar. Vender paga menos que lo que cuesta comprar. Guardar un excedente compensa solo si η · precio de compra > precio de venta.
 
@@ -84,14 +89,14 @@ Casa (η = 0,85):
 
 ## Referencias para contrastar
 
-Calculadas por Claude con un programa aparte. Son para comparar al final, no para copiarlas.
+Para comparar resultados, no para copiarlos en las pruebas.
 
-- Batería de 1 MW y 4 MWh, η = 0,85, precios de 2025 conocidos: unos 123.600 €. Modo Energy cita unos 130.000 € por MW.
-- Termo de 80 L, 1,5 kW, dos duchas al día: `optimo` ahorra unos 100–120 €/año frente a un termostato a 65 °C, con impuestos. Un temporizador fijo bien elegido consigue casi todo ese ahorro.
+- Batería de 1 MW y 4 MWh, η = 0,85, precios de 2025 conocidos: 123.562 € con `optimizer`; un programa lineal independiente da un máximo de 123.602 €. Sin conocer los precios (`strategy`, media de los 7 días anteriores): unos 113.700 €. Modo Energy cita unos 130.000 € por MW.
+- Termo de 80 L, 1,5 kW, dos duchas al día: el plan óptimo ahorra unos 100–120 €/año frente a un termostato a 65 °C, con impuestos. Un temporizador fijo bien elegido consigue casi todo ese ahorro.
 
 ## Trampas
 
-- Usar en `estrategia` un precio que aún no se conocía invalida el resultado.
+- Usar en `strategy` un precio que aún no se conocía invalida el resultado.
 - Con periodos de 15 minutos, la energía máxima por periodo es P · dt, no P.
 - El ahorro del termo se compara con un termostato normal y con un temporizador fijo, no con el peor horario.
 - La web no debe recomendar guardar el agua por debajo de 60 °C (legionela).
@@ -99,14 +104,10 @@ Calculadas por Claude con un programa aparte. Son para comparar al final, no par
 
 ## Estado (29 de diciembre de 2026)
 
-`bateria.cpp` está escrito, pero no compila y no tiene pruebas.
-
-- [ ] `bateria` con precios inventados (paso actual)
-- [ ] `optimo` y la prueba de 121,18 €
-- [ ] Precios reales de España de 2025
-- [ ] Web de la batería industrial y README en inglés: primera publicación
-- [ ] `termo` y su web: segunda publicación
+- [x] Motor en C++: batería, óptimo, termo, casa y estrategia, con pruebas
+- [ ] Precios de 2025 guardados en el repositorio en un formato que lea la web
+- [ ] Web de la batería industrial: primera publicación
+- [ ] Web del termo: segunda publicación
+- [ ] Web de la casa con placas: tercera publicación
 - [ ] Comparar el termo con una semana medida en uno real
-- [ ] `estrategia` (propuesta: después del termo, por confirmar)
-- [ ] `casa` y su web: tercera publicación
 - [ ] Después: varias zonas de red unidas por cables limitados, y dónde conviene poner la batería
