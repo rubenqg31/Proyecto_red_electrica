@@ -128,7 +128,8 @@ Para comparar resultados, no para copiarlos en las pruebas.
 
 - [x] Motor en C++: batería, óptimo, termo, casa y estrategia, con pruebas
 - [x] Precios del mercado de 2025 y 2026 en `docs/`
-- [x] Precios PVPC de 2025 y 2026, para el termo y la casa
+- [x] Precios PVPC de 2026, para el termo y la casa
+- [ ] Los de 2025 (`docs/pvpc-2025.json`). Al añadirlos, volver a poner `<option>2025</option>` en `#year` de `termo.html` y `placas.html`
 - [x] Web de la batería industrial, hecha
 - [x] GitHub Pages activado, desde `docs/`
 - [x] Web del termo y portada, hechas
