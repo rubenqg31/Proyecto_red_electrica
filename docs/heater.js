@@ -230,6 +230,11 @@
     averages = hourlyAverages(timer);
     drawAnswer(timer);
     drawDay(timer);
+    // The level is the heat in the tank: empty at 15 C, full at 75 C.
+    headerDay.play(averages.map(({ price, on }, h) => ({
+      level: (averages[(h + 1) % 24].temp - 15) / 60,
+      text: `${hourName(h)} · ${on ? "encendido" : "apagado"} · agua a ${number(averages[(h + 1) % 24].temp)} °C · luz a ${number(price)} cént.`,
+    })));
     drawCosts(timer);
   }
 

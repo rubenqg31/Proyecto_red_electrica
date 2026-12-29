@@ -39,8 +39,6 @@
   // Value of a date input for a day. toISOString would change the time zone.
   const isoDate = (d) => [year, days[d].month + 1, days[d].date.getDate()]
     .map((part) => String(part).padStart(2, "0")).join("-");
-  const hourName = (clock) =>
-    `${String(Math.floor(clock)).padStart(2, "0")}:${String(Math.round((clock % 1) * 60)).padStart(2, "0")}`;
 
   // Money of each day for a 1 MW battery.
   const dailyMoney = (run) =>
@@ -224,6 +222,21 @@
       `con ${number(power)} MW y ${number(power * duration)} MWh de capacidad`;
   }
 
+  // Moves the battery of the header through the selected day, hour by hour.
+  function playDay(day, run) {
+    const { duration } = settings(), name = dayName(selected, { day: "numeric", month: "long" });
+    const perHour = Math.round(1 / day.periods[0].hours), frames = [];
+    for (let i = 0; i < day.periods.length; i += perHour) {
+      const hour = day.periods.slice(i, i + perHour);
+      const energy = total(hour.map((p) => run.energy[p.t]));
+      const action = Math.abs(energy) < 1e-6 ? "espera" : energy > 0 ? "compra" : "vende";
+      const price = total(hour.map((p) => p.price)) / hour.length;
+      frames.push({ level: run.charge[hour[hour.length - 1].t + 1] / duration,
+                    text: `${name}, ${hourName(hour[0].clock)} · ${action} a ${number(price)} €/MWh`.replace("espera a", "espera, con la luz a") });
+    }
+    headerDay.play(frames);
+  }
+
   let dayScale = null;
 
   function drawDay() {
@@ -294,6 +307,7 @@
       : `Ese día sale a ${money(gain)}: ${run.charge[first + count] > run.charge[first] + 1e-6
           ? "compra energía que venderá más adelante." : "las previsiones fallaron."}`;
     $("date").value = isoDate(selected);
+    playDay(day, run);
     $("prev").disabled = selected === 0;
     $("next").disabled = selected === days.length - 1;
     $("day-table").replaceChildren(...day.periods.map((p) => {

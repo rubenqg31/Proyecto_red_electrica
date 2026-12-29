@@ -31,7 +31,19 @@ nav { display: flex; gap: 24px; padding-block: 14px 0 !important; font-size: 16p
 nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--soft); }
 nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px var(--accent); }
 .years { margin-top: 20px; }
-.result { background: var(--accent); color: #141413; padding: 20px 24px; display: grid; gap: 4px; font-size: 16px; }
+/* The key figure is written on a battery, or on a tank, that fills and empties. */
+.device { position: relative; isolation: isolate; background: #fff8b8; color: #141413; border: 3px solid var(--ink); overflow: visible; }
+.battery { border-radius: 14px; margin-right: 14px; }
+.battery::after { content: ""; position: absolute; right: -15px; top: 32%; height: 36%; width: 12px; background: var(--ink); border-radius: 0 6px 6px 0; }
+.tank { border-radius: 44px; margin-bottom: 14px; }
+.tank::before, .tank::after { content: ""; position: absolute; bottom: -17px; width: 12px; height: 14px; background: var(--ink); }
+.tank::before { left: 24%; } .tank::after { right: 24%; }
+.level { position: absolute; z-index: -1; inset: 0; background: var(--accent); }
+.battery .level { width: 100%; border-radius: 11px; transition: width .5s linear; }
+.tank .level { border-radius: 41px; clip-path: inset(var(--empty, 0%) 0 0 0 round 0 0 41px 41px); transition: clip-path .5s linear; }
+.result { padding: 24px 28px 8px; display: grid; gap: 4px; font-size: 16px; }
+.now { display: flex; align-items: center; gap: 10px; padding: 0 28px 14px 18px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.now button { width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 13px; cursor: pointer; }
 .result strong { font-size: clamp(38px, 5vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 
 .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 20px 32px; align-items: end; padding-block: 0 8px; }
@@ -120,4 +132,4 @@ li + li { margin-top: 8px; }
   table { font-size: 13px; }
   th, td { padding-inline: 5px; }
 }
-@media (prefers-reduced-motion: reduce) { .busy, #hours-chart rect { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .busy, .level, #hours-chart rect { transition: none; } }

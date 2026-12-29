@@ -16,10 +16,14 @@
     <h1>¿A qué horas enciendo el termo?</h1>
     <p>Un termo guarda calor, así que puede calentar el agua cuando la luz es barata. Dinos cómo es el tuyo y a qué hora os ducháis, y buscamos el horario que menos cuesta sin que nadie se quede sin agua caliente.</p>
   </div>
-  <div class="result" aria-live="polite">
+  <div class="device tank">
+    <div class="level" id="level"></div>
+    <div class="result" aria-live="polite">
     <span id="answer-label">El mejor horario, todos los días</span>
     <strong id="answer">Calculando…</strong>
     <span id="answer-note">&nbsp;</span>
+    </div>
+    <div class="now"><button type="button" id="play" aria-label="Pausar la animación">❚❚</button><span id="now">&nbsp;</span></div>
   </div>
 </header>
 

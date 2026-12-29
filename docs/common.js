@@ -28,6 +28,9 @@ const svg = (tag, attributes, text) => {
   return node;
 };
 
+const hourName = (clock) =>
+  `${String(Math.floor(clock)).padStart(2, "0")}:${String(Math.round((clock % 1) * 60)).padStart(2, "0")}`;
+
 // Clock time at which a period starts. On the two days when clocks change,
 // it is not the time elapsed since midnight.
 function clockTime(elapsed, dayHours) {
@@ -45,3 +48,39 @@ function showTip(text, x, y) {
   tip.style.top = `${y - box.height - 14 > 8 ? y - box.height - 14 : y + 18}px`;
 }
 const hideTip = () => { tip.hidden = true; };
+
+// Plays a day on the drawing of the header: each frame has a level from 0 to 1
+// and a text. It starts paused for people who ask for less motion.
+const headerDay = {
+  frames: [],
+  at: 0,
+  paused: matchMedia("(prefers-reduced-motion: reduce)").matches,
+
+  show() {
+    const frame = this.frames[this.at];
+    if (!frame) return;
+    const level = $("level"), percent = Math.min(1, Math.max(0, frame.level)) * 100;
+    level.style.width = level.parentNode.classList.contains("battery") ? `${percent}%` : "";
+    level.style.setProperty("--empty", `${100 - percent}%`);
+    $("now").textContent = frame.text;
+  },
+
+  play(frames) {
+    this.frames = frames;
+    this.at %= frames.length;
+    this.show();
+  },
+
+  setPaused(paused) {
+    this.paused = paused;
+    $("play").textContent = paused ? "▶" : "❚❚";
+    $("play").setAttribute("aria-label", paused ? "Reproducir la animación" : "Pausar la animación");
+  },
+};
+headerDay.setPaused(headerDay.paused);
+$("play").addEventListener("click", () => headerDay.setPaused(!headerDay.paused));
+setInterval(() => {
+  if (headerDay.paused || document.hidden || !headerDay.frames.length) return;
+  headerDay.at = (headerDay.at + 1) % headerDay.frames.length;
+  headerDay.show();
+}, 600);
